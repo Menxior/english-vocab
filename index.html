@@ -66,6 +66,24 @@
       font-size: 0.78rem;
       color: var(--muted);
     }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .sync-pill.ok { background: var(--good-soft); color: var(--good); border-color: #a7f3d0; }
+    .sync-pill.busy { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .sync-pill.err { background: var(--again-soft); color: var(--again); border-color: #fecaca; }
     .header-actions {
       display: flex;
       gap: 6px;
@@ -527,7 +545,7 @@
     <div class="header">
       <div class="brand">
         <h1>Anki Vocab · Audit & Advisory</h1>
-        <p>Lặp lại ngắt quãng (SM-2) · Tự lưu trên máy</p>
+        <p>Lặp lại ngắt quãng (SM-2) <span class="sync-pill" id="syncPill" title="Bấm để đồng bộ ngay">☁ Chưa đồng bộ</span></p>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="btnAdd">+ Thêm từ</button>
@@ -600,7 +618,16 @@
   <!-- Backup Modal -->
   <div class="modal-backdrop" id="backupModal">
     <div class="modal">
-      <h3>Sao lưu & Khôi phục tiến độ</h3>
+      <h3>Đồng bộ 3 thiết bị & Sao lưu</h3>
+      <div style="background:var(--primary-soft); border:1px solid #bfdbfe; border-radius:12px; padding:10px 12px; margin-bottom:10px;">
+        <div style="font-size:0.78rem; font-weight:750; color:var(--primary); margin-bottom:4px;">☁ Đồng bộ tự động qua Google Sheets</div>
+        <input id="inSyncUrl" type="url" placeholder="Dán link Web App Google Apps Script vào đây..." style="font-size:0.8rem; background:#fff;" />
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="primary-btn" id="btnSaveSync" style="margin-top:0; padding:7px 10px; font-size:0.78rem;">Lưu & Đồng bộ ngay</button>
+          <button class="secondary-btn" id="btnClearSync" style="padding:7px 10px; font-size:0.78rem;">Gỡ</button>
+        </div>
+        <div id="syncMeta" style="font-size:0.7rem; color:#475569; margin-top:5px;">Chưa kết nối Google Sheet.</div>
+      </div>
       <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">Tiến độ SM-2 và từ tự thêm được lưu tự động trên trình duyệt. Bạn có thể xuất JSON để cất giữ hoặc mở lại trên máy khác.</p>
       <div style="display:grid; gap:8px;">
         <button class="primary-btn" style="margin-top:0;" id="btnOpenBulk">Nhập nhanh nhiều từ (Ngày 3, 4...)</button>
@@ -723,11 +750,13 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
             progress: parsed.progress || {},
             customCards: parsed.customCards || [],
             reviewsToday: parsed.reviewsToday || 0,
-            lastDate: parsed.lastDate || todayStr()
+            lastDate: parsed.lastDate || todayStr(),
+            syncUrl: parsed.syncUrl || "",
+            lastSyncAt: parsed.lastSyncAt || 0
           };
         }
       } catch (e) {}
-      return { progress: {}, customCards: [], reviewsToday: 0, lastDate: todayStr() };
+      return { progress: {}, customCards: [], reviewsToday: 0, lastDate: todayStr(), syncUrl: "", lastSyncAt: 0 };
     }
 
     function saveState() {
@@ -808,10 +837,12 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
         p.ease = Math.min(3.0, p.ease + 0.15);
         p.due = now + p.interval * DAY_MS;
       }
+      p.updatedAt = now;
       state.progress[id] = p;
       state.reviewsToday += 1;
       saveState();
       updateStats();
+      scheduleCloudPush();
     }
 
     function filteredCards() {
@@ -1394,8 +1425,9 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       const ex = document.getElementById("inExample").value.trim() || `Example with "${en}".`;
       const deck = normalizeDeckId(document.getElementById("inDeck").value);
       if (!en || !vi) { toast("Nhập đủ từ tiếng Anh và nghĩa tiếng Việt"); return; }
-      state.customCards.unshift({ id: "c_" + Date.now(), deck, en, vi, ex });
+      state.customCards.unshift({ id: "c_" + Date.now(), deck, en, vi, ex, updatedAt: Date.now() });
       saveState();
+      scheduleCloudPush();
       document.getElementById("inWord").value = "";
       document.getElementById("inMeaning").value = "";
       document.getElementById("inExample").value = "";
@@ -1527,12 +1559,14 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
           en: parts[0],
           vi: parts[1],
           ex: parts[2] || `Example with "${parts[0]}".`,
-          trap: parts[3] || ""
+          trap: parts[3] || "",
+          updatedAt: Date.now()
         });
         added += 1;
       });
       if (!added) { toast("Không có từ mới hợp lệ (hoặc đã trùng)"); return; }
       saveState();
+      scheduleCloudPush();
       document.getElementById("bulkText").value = "";
       bulkModal.classList.remove("open");
       activeDeck = deck;
@@ -1548,10 +1582,180 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       m.onclick = (e) => { if (e.target === m) m.classList.remove("open"); };
     });
 
+    // ---------- GOOGLE SHEETS CLOUD SYNC (SMART PER-CARD MERGE) ----------
+    let pushTimer = null;
+    let isSyncing = false;
+
+    function setSyncUI(status, text) {
+      const pill = document.getElementById("syncPill");
+      const meta = document.getElementById("syncMeta");
+      if (pill) {
+        pill.className = "sync-pill" + (status ? " " + status : "");
+        pill.textContent = text;
+      }
+      if (meta && text) {
+        const extra = state.lastSyncAt ? ` (lần cuối: ${new Date(state.lastSyncAt).toLocaleTimeString("vi-VN")})` : "";
+        meta.textContent = text.replace(/^☁\s*/, "") + extra;
+      }
+    }
+
+    function mergeRemote(remote) {
+      if (!remote || typeof remote !== "object") return false;
+      let changed = false;
+
+      // Merge progress per card by latest updatedAt
+      const rProg = remote.progress || {};
+      Object.keys(rProg).forEach(id => {
+        const rv = rProg[id];
+        const lv = state.progress[id];
+        const rTs = (rv && rv.updatedAt) || 0;
+        const lTs = (lv && lv.updatedAt) || 0;
+        if (!lv || rTs > lTs) {
+          state.progress[id] = rv;
+          changed = true;
+        }
+      });
+
+      // Merge customCards uniquely by id/en (latest updatedAt wins)
+      const rCards = Array.isArray(remote.customCards) ? remote.customCards : [];
+      const map = new Map();
+      state.customCards.forEach(c => map.set(c.id, c));
+      rCards.forEach(rc => {
+        if (!rc || !rc.id) return;
+        const lc = map.get(rc.id);
+        if (!lc || (rc.updatedAt || 0) > (lc.updatedAt || 0)) {
+          map.set(rc.id, rc);
+          changed = true;
+        }
+      });
+      state.customCards = Array.from(map.values());
+
+      // Keep max reviewsToday for the same date
+      if (remote.lastDate === state.lastDate && (remote.reviewsToday || 0) > (state.reviewsToday || 0)) {
+        state.reviewsToday = remote.reviewsToday;
+        changed = true;
+      }
+      return changed;
+    }
+
+    async function pullFromCloud(silent = false) {
+      const url = (state.syncUrl || "").trim();
+      if (!url) { setSyncUI("", "☁ Chưa đồng bộ"); return; }
+      if (isSyncing) return;
+      isSyncing = true;
+      setSyncUI("busy", "☁ Đang đồng bộ...");
+      try {
+        const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { method: "GET" });
+        const json = await res.json();
+        if (json && json.ok && json.data) {
+          const changed = mergeRemote(json.data);
+          state.lastSyncAt = Date.now();
+          saveState();
+          if (changed) { updateStats(); renderPills(); renderStage(); }
+          setSyncUI("ok", "☁ Đã đồng bộ");
+          if (!silent) toast("Đã đồng bộ dữ liệu mới nhất!");
+        } else {
+          state.lastSyncAt = Date.now();
+          saveState();
+          setSyncUI("ok", "☁ Đã kết nối");
+          if (!silent) toast("Kết nối OK! Bắt đầu lưu lên Sheet...");
+          pushToCloud(true);
+        }
+      } catch (e) {
+        setSyncUI("err", "☁ Ngoại tuyến");
+        if (!silent) toast("Chưa kéo được từ Sheet (kiểm tra link hoặc mạng)");
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pushToCloud(silent = true) {
+      const url = (state.syncUrl || "").trim();
+      if (!url) return;
+      if (isSyncing) { scheduleCloudPush(1200); return; }
+      isSyncing = true;
+      setSyncUI("busy", "☁ Đang lưu...");
+      try {
+        const payload = {
+          progress: state.progress,
+          customCards: state.customCards,
+          reviewsToday: state.reviewsToday,
+          lastDate: state.lastDate,
+          savedAt: Date.now()
+        };
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json && json.ok) {
+          state.lastSyncAt = Date.now();
+          saveState();
+          setSyncUI("ok", "☁ Đã đồng bộ");
+          if (!silent) toast("Đã lưu tiến độ lên Google Sheet!");
+        } else {
+          setSyncUI("err", "☁ Lỗi lưu");
+        }
+      } catch (e) {
+        setSyncUI("err", "☁ Chờ mạng");
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function scheduleCloudPush(delay = 1500) {
+      if (!state.syncUrl) return;
+      clearTimeout(pushTimer);
+      setSyncUI("busy", "☁ Đang lưu...");
+      pushTimer = setTimeout(() => pushToCloud(true), delay);
+    }
+
+    // Wire up Cloud Sync controls
+    document.getElementById("syncPill").onclick = () => {
+      if (state.syncUrl) pullFromCloud(false);
+      else backupModal.classList.add("open");
+    };
+    const origBackupOpen = document.getElementById("btnBackup").onclick;
+    document.getElementById("btnBackup").onclick = () => {
+      origBackupOpen();
+      document.getElementById("inSyncUrl").value = state.syncUrl || "";
+    };
+    document.getElementById("btnSaveSync").onclick = async () => {
+      const url = document.getElementById("inSyncUrl").value.trim();
+      if (!url || !url.startsWith("https://")) {
+        toast("Hãy dán đúng link Web App (bắt đầu bằng https://)");
+        return;
+      }
+      state.syncUrl = url;
+      saveState();
+      await pullFromCloud(false);
+      await pushToCloud(true);
+    };
+    document.getElementById("btnClearSync").onclick = () => {
+      state.syncUrl = "";
+      state.lastSyncAt = 0;
+      document.getElementById("inSyncUrl").value = "";
+      saveState();
+      setSyncUI("", "☁ Chưa đồng bộ");
+      toast("Đã gỡ kết nối Google Sheet");
+    };
+
+    // Auto-pull when returning to tab on any device
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.syncUrl) {
+        pullFromCloud(true);
+      }
+    });
+
     // Init
     updateStats();
     renderPills();
     renderStage();
+    if (state.syncUrl) {
+      setSyncUI("busy", "☁ Đang đồng bộ...");
+      pullFromCloud(true);
+    }
   </script>
 </body>
 </html>
