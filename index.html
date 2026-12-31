@@ -158,7 +158,7 @@
     /* Mode tabs */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       background: var(--surface-2);
       padding: 5px;
@@ -550,6 +550,15 @@
       font-weight: 700;
       font-size: 1rem;
     }
+    .fc-ipa {
+      font-size: 0.92rem;
+      color: #64748b;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-align: center;
+      min-height: 1.3rem;
+      margin-bottom: 4px;
+    }
     .audio-row {
       display: flex;
       justify-content: center;
@@ -611,7 +620,6 @@
       <button class="tab active" data-mode="flashcard">Thẻ lật</button>
       <button class="tab" data-mode="quiz">Trắc nghiệm</button>
       <button class="tab" data-mode="typing">Gõ chính tả</button>
-      <button class="tab" data-mode="match">Ghép cặp</button>
       <button class="tab" data-mode="speak">Tập nói</button>
     </div>
 
@@ -631,6 +639,8 @@
       <input id="inWord" placeholder="VD: cut-off testing" />
       <label>Nghĩa tiếng Việt</label>
       <input id="inMeaning" placeholder="VD: Kiểm tra đúng kỳ" />
+      <label>Phiên âm IPA (tùy chọn)</label>
+      <input id="inIpa" placeholder="VD: /ˈkʌt.ɒf ˈtes.tɪŋ/" />
       <label>Câu ví dụ ngắn</label>
       <textarea id="inExample" rows="2" placeholder="VD: We perform cut-off testing around year-end."></textarea>
       <label>Nhóm bài học</label>
@@ -696,7 +706,7 @@
   <div class="modal-backdrop" id="bulkModal">
     <div class="modal">
       <h3>Nhập nhanh từ bài học mới</h3>
-      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 8px;">Mỗi dòng 1 từ theo dạng:<br/><code>từ tiếng Anh | nghĩa tiếng Việt | câu ví dụ (tùy chọn)</code></p>
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 8px;">Mỗi dòng 1 từ theo dạng:<br/><code>từ tiếng Anh | nghĩa tiếng Việt | câu ví dụ | /phiên âm/</code></p>
       <label>Nhóm / Ngày học</label>
       <input id="bulkDeck" value="day3" placeholder="VD: day3, day4, day5..." />
       <label>Danh sách từ (dán thẳng từ khung chat)</label>
@@ -735,46 +745,46 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
 
     const SEED_CARDS = [
       // Ngày 1: Group Reporting & Email kiểm toán
-      { id: "d1_1", deck: "day1", en: "reconcile discrepancies", vi: "Đối chiếu và xử lý chênh lệch", ex: "We need to reconcile discrepancies between the ledger and bank statements." },
-      { id: "d1_2", deck: "day1", en: "walk someone through", vi: "Điểm qua từng bước cho ai đó", ex: "Let me walk you through the reporting timeline." },
-      { id: "d1_3", deck: "day1", en: "acknowledge receipt", vi: "Xác nhận đã nhận tài liệu", ex: "I am writing to acknowledge receipt of the files." },
-      { id: "d1_4", deck: "day1", en: "align on next steps", vi: "Thống nhất bước tiếp theo", ex: "Let's align on next steps before we end the call." },
-      { id: "d1_5", deck: "day1", en: "bear with me", vi: "Vui lòng đợi tôi một chút", ex: "Please bear with me while I open the workbook." },
-      { id: "d1_6", deck: "day1", en: "hop on a quick call", vi: "Gọi trao đổi nhanh", ex: "Can we hop on a quick call at 3 PM?" },
-      { id: "d1_7", deck: "day1", en: "double-check", vi: "Kiểm tra lại lần hai", ex: "Always double-check totals before sending." },
-      { id: "d1_8", deck: "day1", en: "touch base", vi: "Cập nhật nhanh tình hình", ex: "Just touching base on our Friday deadline." },
-      { id: "d1_9", deck: "day1", en: "review note", vi: "Ghi chú soát xét", ex: "Clear all review notes before final sign-off." },
-      { id: "d1_10", deck: "day1", en: "on track", vi: "Đúng tiến độ", ex: "We are on track to finalize the package by Friday." },
+      { id: "d1_1", deck: "day1", en: "reconcile discrepancies", vi: "Đối chiếu và xử lý chênh lệch", ex: "We need to reconcile discrepancies between the ledger and bank statements.", ipa: "/ˈrek.ən.saɪl dɪˈskrep.ən.siz/" },
+      { id: "d1_2", deck: "day1", en: "walk someone through", vi: "Điểm qua từng bước cho ai đó", ex: "Let me walk you through the reporting timeline.", ipa: "/wɔːk ˈsʌm.wʌn θruː/" },
+      { id: "d1_3", deck: "day1", en: "acknowledge receipt", vi: "Xác nhận đã nhận tài liệu", ex: "I am writing to acknowledge receipt of the files.", ipa: "/əkˈnɒl.ɪdʒ rɪˈsiːt/" },
+      { id: "d1_4", deck: "day1", en: "align on next steps", vi: "Thống nhất bước tiếp theo", ex: "Let's align on next steps before we end the call.", ipa: "/əˈlaɪn ɒn nekst steps/" },
+      { id: "d1_5", deck: "day1", en: "bear with me", vi: "Vui lòng đợi tôi một chút", ex: "Please bear with me while I open the workbook.", ipa: "/beər wɪð miː/" },
+      { id: "d1_6", deck: "day1", en: "hop on a quick call", vi: "Gọi trao đổi nhanh", ex: "Can we hop on a quick call at 3 PM?", ipa: "/hɒp ɒn ə kwɪk kɔːl/" },
+      { id: "d1_7", deck: "day1", en: "double-check", vi: "Kiểm tra lại lần hai", ex: "Always double-check totals before sending.", ipa: "/ˌdʌb.əlˈtʃek/" },
+      { id: "d1_8", deck: "day1", en: "touch base", vi: "Cập nhật nhanh tình hình", ex: "Just touching base on our Friday deadline.", ipa: "/tʌtʃ beɪs/" },
+      { id: "d1_9", deck: "day1", en: "review note", vi: "Ghi chú soát xét", ex: "Clear all review notes before final sign-off.", ipa: "/rɪˈvjuː nəʊt/" },
+      { id: "d1_10", deck: "day1", en: "on track", vi: "Đúng tiến độ", ex: "We are on track to finalize the package by Friday.", ipa: "/ɒn træk/" },
 
       // Ngày 2: COSO 2013 & Doanh thu – Xuất kho
-      { id: "d2_1", deck: "day2", en: "segregation of duties", vi: "Phân tách nhiệm vụ (SoD)", ex: "Without proper segregation of duties, the workflow stays exposed to override risk." },
-      { id: "d2_2", deck: "day2", en: "override risk", vi: "Rủi ro vượt quyền kiểm soát", ex: "Overlapping access rights create an override risk." },
-      { id: "d2_3", deck: "day2", en: "control gap", vi: "Lỗ hổng kiểm soát", ex: "We identified a control gap in the revenue recognition process." },
-      { id: "d2_4", deck: "day2", en: "mitigate the risk", vi: "Giảm thiểu rủi ro", ex: "Automated approvals help mitigate duplicate payment risk." },
-      { id: "d2_5", deck: "day2", en: "preventive control", vi: "Kiểm soát phòng ngừa (chặn từ đầu)", ex: "A system block is a strong preventive control." },
-      { id: "d2_6", deck: "day2", en: "detective control", vi: "Kiểm soát phát hiện (bắt lỗi sau)", ex: "Monthly bank reconciliation is a detective control." },
-      { id: "d2_7", deck: "day2", en: "maker-checker", vi: "Kiểm soát người tạo – người duyệt", ex: "We recommend enabling automated maker-checker approval." },
-      { id: "d2_8", deck: "day2", en: "audit trail", vi: "Dấu vết kiểm toán", ex: "Every system change must leave a clear audit trail." },
-      { id: "d2_9", deck: "day2", en: "walkthrough", vi: "Kiểm tra xuyên suốt quy trình", ex: "During our walkthrough, we observed how shipments are released." },
-      { id: "d2_10", deck: "day2", en: "revenue recognition", vi: "Ghi nhận doanh thu", ex: "Review the revenue recognition criteria before closing.", trap: "Hay gõ nhầm: reconginition → recognition" },
-      { id: "d2_11", deck: "day2", en: "finished goods", vi: "Thành phẩm", ex: "Finished goods left the warehouse without prior approval." },
-      { id: "d2_12", deck: "day2", en: "release a shipment", vi: "Cho phép xuất lô hàng", ex: "Gate security should release a shipment only with digital sign-off.", trap: "Hay gõ nhầm: shippment → shipment" },
-      { id: "d2_13", deck: "day2", en: "prior system approval", vi: "Phê duyệt trước trên hệ thống", ex: "No goods may leave without prior system approval." },
-      { id: "d2_14", deck: "day2", en: "digital sign-off", vi: "Phê duyệt / ký duyệt điện tử", ex: "The delivery note must carry an approved digital sign-off.", trap: "Hay gõ nhầm: digitial sing-off → digital sign-off" },
-      { id: "d2_15", deck: "day2", en: "completeness risk", vi: "Rủi ro ghi nhận thiếu", ex: "Late documents create completeness and cut-off risks.", trap: "Hay gõ nhầm: completenses → completeness" },
-      { id: "d2_16", deck: "day2", en: "warehouse keeper", vi: "Thủ kho", ex: "The warehouse keeper prepares the delivery note." },
-      { id: "d2_17", deck: "day2", en: "accounting team", vi: "Bộ phận kế toán", ex: "Documents were forwarded to the accounting team afterward.", trap: "Hay gõ nhầm: accoungting → accounting" },
-      { id: "d2_18", deck: "day2", en: "gate security", vi: "Bảo vệ cổng kho", ex: "Gate security verifies approval before release." },
-      { id: "d2_19", deck: "day2", en: "enforce a rule", vi: "Áp dụng bắt buộc một quy tắc", ex: "We recommend enforcing a strict dispatch approval rule." },
-      { id: "d2_20", deck: "day2", en: "remain unresolved", vi: "Vẫn chưa được giải quyết", ex: "The risk we discussed yesterday remains unresolved." },
+      { id: "d2_1", deck: "day2", en: "segregation of duties", vi: "Phân tách nhiệm vụ (SoD)", ex: "Without proper segregation of duties, the workflow stays exposed to override risk.", ipa: "/ˌseɡ.rɪˈɡeɪ.ʃən əv ˈdjuː.tiz/" },
+      { id: "d2_2", deck: "day2", en: "override risk", vi: "Rủi ro vượt quyền kiểm soát", ex: "Overlapping access rights create an override risk.", ipa: "/ˌəʊ.vəˈraɪd rɪsk/" },
+      { id: "d2_3", deck: "day2", en: "control gap", vi: "Lỗ hổng kiểm soát", ex: "We identified a control gap in the revenue recognition process.", ipa: "/kənˈtrəʊl ɡæp/" },
+      { id: "d2_4", deck: "day2", en: "mitigate the risk", vi: "Giảm thiểu rủi ro", ex: "Automated approvals help mitigate duplicate payment risk.", ipa: "/ˈmɪt.ɪ.ɡeɪt ðə rɪsk/" },
+      { id: "d2_5", deck: "day2", en: "preventive control", vi: "Kiểm soát phòng ngừa (chặn từ đầu)", ex: "A system block is a strong preventive control.", ipa: "/prɪˈven.tɪv kənˈtrəʊl/" },
+      { id: "d2_6", deck: "day2", en: "detective control", vi: "Kiểm soát phát hiện (bắt lỗi sau)", ex: "Monthly bank reconciliation is a detective control.", ipa: "/dɪˈtek.tɪv kənˈtrəʊl/" },
+      { id: "d2_7", deck: "day2", en: "maker-checker", vi: "Kiểm soát người tạo – người duyệt", ex: "We recommend enabling automated maker-checker approval.", ipa: "/ˈmeɪ.kər ˈtʃek.ər/" },
+      { id: "d2_8", deck: "day2", en: "audit trail", vi: "Dấu vết kiểm toán", ex: "Every system change must leave a clear audit trail.", ipa: "/ˈɔː.dɪt treɪl/" },
+      { id: "d2_9", deck: "day2", en: "walkthrough", vi: "Kiểm tra xuyên suốt quy trình", ex: "During our walkthrough, we observed how shipments are released.", ipa: "/ˈwɔːk.θruː/" },
+      { id: "d2_10", deck: "day2", en: "revenue recognition", vi: "Ghi nhận doanh thu", ex: "Review the revenue recognition criteria before closing.", trap: "Hay gõ nhầm: reconginition → recognition", ipa: "/ˈrev.ən.juː ˌrek.əɡˈnɪʃ.ən/" },
+      { id: "d2_11", deck: "day2", en: "finished goods", vi: "Thành phẩm", ex: "Finished goods left the warehouse without prior approval.", ipa: "/ˈfɪn.ɪʃt ɡʊdz/" },
+      { id: "d2_12", deck: "day2", en: "release a shipment", vi: "Cho phép xuất lô hàng", ex: "Gate security should release a shipment only with digital sign-off.", trap: "Hay gõ nhầm: shippment → shipment", ipa: "/rɪˈliːs ə ˈʃɪp.mənt/" },
+      { id: "d2_13", deck: "day2", en: "prior system approval", vi: "Phê duyệt trước trên hệ thống", ex: "No goods may leave without prior system approval.", ipa: "/ˈpraɪ.ər ˈsɪs.təm əˈpruː.vəl/" },
+      { id: "d2_14", deck: "day2", en: "digital sign-off", vi: "Phê duyệt / ký duyệt điện tử", ex: "The delivery note must carry an approved digital sign-off.", trap: "Hay gõ nhầm: digitial sing-off → digital sign-off", ipa: "/ˈdɪdʒ.ɪ.təl ˈsaɪn.ɒf/" },
+      { id: "d2_15", deck: "day2", en: "completeness risk", vi: "Rủi ro ghi nhận thiếu", ex: "Late documents create completeness and cut-off risks.", trap: "Hay gõ nhầm: completenses → completeness", ipa: "/kəmˈpliːt.nəs rɪsk/" },
+      { id: "d2_16", deck: "day2", en: "warehouse keeper", vi: "Thủ kho", ex: "The warehouse keeper prepares the delivery note.", ipa: "/ˈweə.haʊs ˈkiː.pər/" },
+      { id: "d2_17", deck: "day2", en: "accounting team", vi: "Bộ phận kế toán", ex: "Documents were forwarded to the accounting team afterward.", trap: "Hay gõ nhầm: accoungting → accounting", ipa: "/əˈkaʊn.tɪŋ tiːm/" },
+      { id: "d2_18", deck: "day2", en: "gate security", vi: "Bảo vệ cổng kho", ex: "Gate security verifies approval before release.", ipa: "/ɡeɪt sɪˈkjʊə.rə.ti/" },
+      { id: "d2_19", deck: "day2", en: "enforce a rule", vi: "Áp dụng bắt buộc một quy tắc", ex: "We recommend enforcing a strict dispatch approval rule.", ipa: "/ɪnˈfɔːs ə ruːl/" },
+      { id: "d2_20", deck: "day2", en: "remain unresolved", vi: "Vẫn chưa được giải quyết", ex: "The risk we discussed yesterday remains unresolved.", ipa: "/rɪˈmeɪn ˌʌn.rɪˈzɒlvd/" },
 
       // Bẫy chính tả thực chiến từ bài viết của bạn
-      { id: "sp_1", deck: "spell", en: "identified", vi: "Đã xác định / phát hiện", ex: "We identified a control gap during testing.", trap: "Tránh: indentified" },
-      { id: "sp_2", deck: "spell", en: "forwarded", vi: "Đã chuyển tiếp", ex: "Documents were forwarded to accounting afterward.", trap: "Tránh: fowarded / forewared" },
-      { id: "sp_3", deck: "spell", en: "separate", vi: "Tách riêng / phân biệt", ex: "IT split access rights into separate roles.", trap: "Mẹo: sep-a-rat-e (tránh seperate)" },
-      { id: "sp_4", deck: "spell", en: "suggest", vi: "Đề xuất", ex: "I suggest the company set up approval rules.", trap: "Tránh: sugged" },
-      { id: "sp_5", deck: "spell", en: "delivered", vi: "Đã giao hàng", ex: "Goods were delivered before documents arrived.", trap: "Tránh: deliveried" },
-      { id: "sp_6", deck: "spell", en: "several instances", vi: "Một vài trường hợp", ex: "In several instances, goods left without sign-off.", trap: "Số nhiều sau several (tránh instance)" }
+      { id: "sp_1", deck: "spell", en: "identified", vi: "Đã xác định / phát hiện", ex: "We identified a control gap during testing.", trap: "Tránh: indentified", ipa: "/aɪˈden.tɪ.faɪd/" },
+      { id: "sp_2", deck: "spell", en: "forwarded", vi: "Đã chuyển tiếp", ex: "Documents were forwarded to accounting afterward.", trap: "Tránh: fowarded / forewared", ipa: "/ˈfɔː.wə.dɪd/" },
+      { id: "sp_3", deck: "spell", en: "separate", vi: "Tách riêng / phân biệt", ex: "IT split access rights into separate roles.", trap: "Mẹo: sep-a-rat-e (tránh seperate)", ipa: "/ˈsep.ər.ət/" },
+      { id: "sp_4", deck: "spell", en: "suggest", vi: "Đề xuất", ex: "I suggest the company set up approval rules.", trap: "Tránh: sugged", ipa: "/səˈdʒest/" },
+      { id: "sp_5", deck: "spell", en: "delivered", vi: "Đã giao hàng", ex: "Goods were delivered before documents arrived.", trap: "Tránh: deliveried", ipa: "/dɪˈlɪv.əd/" },
+      { id: "sp_6", deck: "spell", en: "several instances", vi: "Một vài trường hợp", ex: "In several instances, goods left without sign-off.", trap: "Số nhiều sau several (tránh instance)", ipa: "/ˈsev.ər.əl ˈɪn.stən.sɪz/" }
     ];
 
         const SEED_SPEAKING = [
@@ -809,7 +819,6 @@ const DECKS = [
     let fcFlipped = false;
     let quizState = null;
     let typeState = null;
-    let matchState = null;
     let speakIndex = 0;
     let speakShowVi = true;
     let quizDir = "en-vi";
@@ -939,7 +948,7 @@ const DECKS = [
       document.getElementById("statDue").textContent = due;
       document.getElementById("statLearning").textContent = Math.max(0, learning);
       document.getElementById("statMastered").textContent = mastered;
-      document.getElementById("footerNote").textContent = `v3-speak · Hôm nay: ${state.reviewsToday} lượt · Tổng: ${cards.length} từ`;
+      document.getElementById("footerNote").textContent = `v4-ipa · Hôm nay: ${state.reviewsToday} lượt · Tổng: ${cards.length} từ`;
     }
 
     function renderPills() {
@@ -979,7 +988,6 @@ const DECKS = [
           fcFlipped = false;
           quizState = null;
           typeState = null;
-          matchState = null;
           renderPills();
           renderStage();
         };
@@ -1107,6 +1115,7 @@ const DECKS = [
         </div>
         <div class="flashcard ${fcFlipped ? "flipped" : ""}" id="fcBox">
           <div class="fc-word">${escapeHtml(card.en)}</div>
+          ${card.ipa ? `<div class="fc-ipa">${escapeHtml(card.ipa)}</div>` : `<div class="fc-ipa"></div>`}
           <div class="audio-row">
             <button class="audio-btn" type="button" id="btnSpeakWord">🔊 Nghe (A)</button>
             <button class="audio-btn" type="button" id="btnSpeakSlow">🐢 Chậm 0.8x (S)</button>
@@ -1186,6 +1195,7 @@ const DECKS = [
           <button class="icon-btn" id="btnToggleDir" style="padding:4px 8px; font-size:0.72rem;">${askEn ? "Anh → Việt" : "Việt → Anh"}</button>
         </div>
         <div class="quiz-q">${escapeHtml(askEn ? target.en : target.vi)}</div>
+        ${askEn && target.ipa ? `<div class="fc-ipa">${escapeHtml(target.ipa)}</div>` : ""}
         <div class="audio-row" style="margin-top:6px;">
           <button class="audio-btn" type="button" id="btnQuizSpeak">🔊 Nghe từ (A)</button>
           <button class="audio-btn" type="button" id="btnQuizSlow">🐢 Chậm (S)</button>
@@ -1202,7 +1212,7 @@ const DECKS = [
           }).join("")}
         </div>
         ${picked ? `<div class="feedback">
-          <strong>${picked === target.id ? "Chính xác!" : "Chưa đúng:"}</strong> ${escapeHtml(target.en)} — ${escapeHtml(target.vi)}<br/>
+          <strong>${picked === target.id ? "Chính xác!" : "Chưa đúng:"}</strong> ${escapeHtml(target.en)} ${target.ipa ? `<span style="color:#64748b; font-weight:500;">${escapeHtml(target.ipa)}</span>` : ""} — ${escapeHtml(target.vi)}<br/>
           <span style="color:#475569;">${escapeHtml(target.ex)}</span>
         </div>
         <button class="primary-btn" id="btnNextQuiz">Câu tiếp theo (Enter)</button>` : ""}
@@ -1268,23 +1278,24 @@ const DECKS = [
         <div class="quiz-q">${escapeHtml(target.vi)}</div>
         <div style="text-align:center; font-size:0.8rem; color:var(--muted);">Gợi ý chữ cái: <code>${escapeHtml(hint)}</code></div>
         <div class="audio-row">
-          <button class="audio-btn" type="button" id="btnTypeSpeak">🔊 Nghe phát âm</button>
-          <button class="audio-btn" type="button" id="btnTypeSlow">🐢 Nghe chậm</button>
+          <button class="audio-btn" type="button" id="btnTypeSpeak">🔊 Nghe (Alt+A)</button>
+          <button class="audio-btn" type="button" id="btnTypeSlow">🐢 Chậm (Alt+S)</button>
         </div>
         ${target.trap ? `<div class="fc-trap" style="text-align:center;">⚠️ ${escapeHtml(target.trap)}</div>` : ""}
         <input class="type-input" id="typeBox" placeholder="Gõ cụm tiếng Anh tại đây..." value="${escapeHtml(input)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ${checked ? "disabled" : ""} />
         ${!checked
           ? `<div style="display:flex; gap:8px; margin-top:10px;">
-               <button class="primary-btn" style="margin-top:0;" id="btnCheckType">Kiểm tra</button>
-               <button class="secondary-btn" id="btnSkipType">Đổi từ</button>
+               <button class="primary-btn" style="margin-top:0;" id="btnCheckType">Kiểm tra (Enter)</button>
+               <button class="secondary-btn" id="btnSkipType" style="white-space:nowrap;">Đổi từ (Esc)</button>
              </div>`
           : `<div class="type-result ${ok ? "ok" : "bad"}">
-               <strong>${ok ? "Chuẩn chính tả!" : "Còn lỗi nhỏ:"}</strong> ${escapeHtml(target.en)}<br/>
+               <strong>${ok ? "Chuẩn chính tả!" : "Còn lỗi nhỏ:"}</strong> ${escapeHtml(target.en)} ${target.ipa ? `<span style="color:#64748b; font-weight:500;">${escapeHtml(target.ipa)}</span>` : ""}<br/>
                ${!ok ? `<div style="margin-top:6px;">So sánh: ${buildDiff(input.trim(), target.en)}</div>` : ""}
                <div style="margin-top:6px; font-size:0.8rem; opacity:0.9;">${escapeHtml(target.ex)}</div>
              </div>
              <button class="primary-btn" id="btnNextType">Từ tiếp theo (Enter)</button>`
         }
+        <div class="shortcut-bar">Phím tắt: <b>Enter</b> kiểm tra / từ tiếp · <b>Alt+A</b> nghe · <b>Alt+S</b> chậm · <b>Esc</b> đổi từ</div>
       `;
 
       const bTS = document.getElementById("btnTypeSpeak");
@@ -1320,82 +1331,6 @@ const DECKS = [
       if (nBtn) nBtn.onclick = () => { typeState = makeType(cards); renderStage(); };
     }
 
-    // ---------- MATCH MODE ----------
-    function makeMatch(cards) {
-      const pool = cards.length >= 4 ? cards : allCards();
-      const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(5, pool.length));
-      const left = picked.map(c => ({ id: c.id, text: c.en, side: "L" })).sort(() => Math.random() - 0.5);
-      const right = picked.map(c => ({ id: c.id, text: c.vi, side: "R" })).sort(() => Math.random() - 0.5);
-      return { left, right, selL: null, selR: null, matched: new Set(), errPair: null, start: Date.now(), mistakes: 0 };
-    }
-
-    function renderMatch(stage, cards) {
-      if (!matchState) matchState = makeMatch(cards);
-      const ms = matchState;
-      const allDone = ms.matched.size === ms.left.length;
-
-      if (allDone) {
-        const sec = Math.max(1, Math.round((Date.now() - ms.start) / 1000));
-        stage.innerHTML = `<div class="empty-state">
-          <h3>Hoàn thành vòng ghép cặp!</h3>
-          <p>Thời gian: <strong>${sec} giây</strong> · Nhầm: <strong>${ms.mistakes} lần</strong>.</p>
-          <button class="primary-btn" style="width:auto; padding:10px 20px;" id="btnNewMatch">Chơi vòng mới</button>
-        </div>`;
-        document.getElementById("btnNewMatch").onclick = () => { matchState = makeMatch(cards); renderStage(); };
-        return;
-      }
-
-      let rows = "";
-      for (let i = 0; i < ms.left.length; i++) {
-        const L = ms.left[i];
-        const R = ms.right[i];
-        const lCls = "match-item" + (ms.matched.has(L.id) ? " done" : ms.selL === L.id ? " sel" : "") + (ms.errPair && ms.errPair[0] === L.id ? " err" : "");
-        const rCls = "match-item" + (ms.matched.has(R.id) ? " done" : ms.selR === R.id ? " sel" : "") + (ms.errPair && ms.errPair[1] === R.id ? " err" : "");
-        rows += `<button class="${lCls}" data-side="L" data-id="${L.id}">${escapeHtml(L.text)}</button>`;
-        rows += `<button class="${rCls}" data-side="R" data-id="${R.id}">${escapeHtml(R.text)}</button>`;
-      }
-
-      stage.innerHTML = `
-        <div class="fc-meta">
-          <span class="badge">Ghép cặp nhanh</span>
-          <span>${ms.matched.size}/${ms.left.length} cặp</span>
-        </div>
-        <div class="match-grid">${rows}</div>
-      `;
-
-      stage.querySelectorAll(".match-item").forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.id;
-          const side = btn.dataset.side;
-          if (side === "L") ms.selL = id;
-          else ms.selR = id;
-          if (ms.selL && ms.selR) {
-            if (ms.selL === ms.selR) {
-              ms.matched.add(ms.selL);
-              applySm2(ms.selL, 2);
-              ms.selL = null;
-              ms.selR = null;
-              renderPills();
-              renderStage();
-            } else {
-              ms.mistakes += 1;
-              ms.errPair = [ms.selL, ms.selR];
-              renderStage();
-              setTimeout(() => {
-                if (matchState === ms) {
-                  ms.errPair = null;
-                  ms.selL = null;
-                  ms.selR = null;
-                  renderStage();
-                }
-              }, 350);
-            }
-          } else {
-            renderStage();
-          }
-        };
-      });
-    }
 
     // ---------- SPEAKING (CHUNKED SHADOWING) MODE ----------
     function renderSpeak(stage) {
@@ -1463,7 +1398,6 @@ const DECKS = [
       if (activeMode === "flashcard") renderFlashcard(stage, cards);
       else if (activeMode === "quiz") renderQuiz(stage, cards);
       else if (activeMode === "typing") renderTyping(stage, cards);
-      else if (activeMode === "match") renderMatch(stage, cards);
       else if (activeMode === "speak") renderSpeak(stage);
     }
 
@@ -1488,13 +1422,24 @@ const DECKS = [
       const inField = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT";
 
       if (activeMode === "typing") {
+        if (e.altKey && e.key.toLowerCase() === "a") {
+          const b = document.getElementById("btnTypeSpeak"); if (b) { e.preventDefault(); b.click(); }
+          return;
+        }
+        if (e.altKey && e.key.toLowerCase() === "s") {
+          const b = document.getElementById("btnTypeSlow"); if (b) { e.preventDefault(); b.click(); }
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          const sBtn = document.getElementById("btnSkipType");
+          if (sBtn) sBtn.click();
+          return;
+        }
         if (e.key === "Enter" && typeState && typeState.checked) {
           e.preventDefault();
           const nBtn = document.getElementById("btnNextType");
           if (nBtn) nBtn.click();
-        } else if (e.key === "Escape" && !inField) {
-          const sBtn = document.getElementById("btnSkipType");
-          if (sBtn) sBtn.click();
         }
         return;
       }
@@ -1558,14 +1503,6 @@ const DECKS = [
           const chip = document.querySelector(`.chunk-chip[data-ci="${Number(e.key) - 1}"]`);
           if (chip) { e.preventDefault(); chip.click(); }
         }
-      } else if (activeMode === "match") {
-        if (e.key === "Enter" || e.code === "Space" || e.key.toLowerCase() === "r") {
-          const mBtn = document.getElementById("btnNewMatch");
-          if (mBtn) {
-            e.preventDefault();
-            mBtn.click();
-          }
-        }
       }
     });
 
@@ -1576,14 +1513,16 @@ const DECKS = [
     document.getElementById("btnSaveWord").onclick = () => {
       const en = document.getElementById("inWord").value.trim();
       const vi = document.getElementById("inMeaning").value.trim();
+      const ipa = document.getElementById("inIpa").value.trim();
       const ex = document.getElementById("inExample").value.trim() || `Example with "${en}".`;
       const deck = normalizeDeckId(document.getElementById("inDeck").value);
       if (!en || !vi) { toast("Nhập đủ từ tiếng Anh và nghĩa tiếng Việt"); return; }
-      state.customCards.unshift({ id: "c_" + Date.now(), deck, en, vi, ex, updatedAt: Date.now() });
+      state.customCards.unshift({ id: "c_" + Date.now(), deck, en, vi, ipa, ex, updatedAt: Date.now() });
       saveState();
       scheduleCloudPush();
       document.getElementById("inWord").value = "";
       document.getElementById("inMeaning").value = "";
+      document.getElementById("inIpa").value = "";
       document.getElementById("inExample").value = "";
       addModal.classList.remove("open");
       renderPills();
@@ -1678,7 +1617,7 @@ const DECKS = [
         const status = p.interval >= 3 ? `Đã thuộc (${p.interval}d)` : p.interval > 0 ? `Đang học (${p.interval}d)` : "Mới";
         return `<div class="list-row">
           <div>
-            <strong>${escapeHtml(c.en)}</strong><br/>
+            <strong>${escapeHtml(c.en)}</strong> ${c.ipa ? `<span style="color:#64748b; font-size:0.75rem;">${escapeHtml(c.ipa)}</span>` : ""}<br/>
             <span style="color:var(--muted);">${escapeHtml(c.vi)}</span>
           </div>
           <span style="font-size:0.72rem; color:var(--muted); white-space:nowrap;">${status}</span>
@@ -1707,13 +1646,16 @@ const DECKS = [
         const key = parts[0].toLowerCase();
         if (existing.has(key)) return;
         existing.add(key);
+        const p3 = parts[3] || "";
+        const isIpa = p3.startsWith("/") && p3.endsWith("/");
         state.customCards.push({
           id: "c_" + Date.now() + "_" + i,
           deck,
           en: parts[0],
           vi: parts[1],
           ex: parts[2] || `Example with "${parts[0]}".`,
-          trap: parts[3] || "",
+          ipa: isIpa ? p3 : "",
+          trap: isIpa ? (parts[4] || "") : p3,
           updatedAt: Date.now()
         });
         added += 1;
