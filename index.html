@@ -158,7 +158,7 @@
     /* Mode tabs */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 6px;
       background: var(--surface-2);
       padding: 5px;
@@ -515,6 +515,41 @@
       vertical-align: middle;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
+    .chunk-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 8px;
+    }
+    .chunk-chip {
+      border: 1.5px solid #dbe4f3;
+      background: #f8fafc;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.96rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .chunk-chip:hover, .chunk-chip.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .chunk-idx {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-right: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .chunk-slash {
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 1rem;
+    }
     .audio-row {
       display: flex;
       justify-content: center;
@@ -577,6 +612,7 @@
       <button class="tab" data-mode="quiz">Trắc nghiệm</button>
       <button class="tab" data-mode="typing">Gõ chính tả</button>
       <button class="tab" data-mode="match">Ghép cặp</button>
+      <button class="tab" data-mode="speak">Tập nói</button>
     </div>
 
     <div class="panel" id="stage"></div>
@@ -673,6 +709,24 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
     </div>
   </div>
 
+    <!-- Add Speaking Sentence Modal -->
+  <div class="modal-backdrop" id="speakModal">
+    <div class="modal">
+      <h3>Thêm câu nói chia cụm</h3>
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 8px;">Dùng dấu <b><code>/</code></b> để tách cụm đọc ngắn (tối ưu để bấm nghe từng cụm).</p>
+      <label>Câu tiếng Anh (có dấu /)</label>
+      <textarea id="inSpeakRaw" rows="3" placeholder="VD: To mitigate this risk, / we recommend enabling / automated maker-checker approval."></textarea>
+      <label>Nghĩa tiếng Việt</label>
+      <input id="inSpeakVi" placeholder="VD: Để giảm rủi ro này, chúng tôi đề xuất bật duyệt tự động 2 cấp." />
+      <label>Ngày học</label>
+      <input id="inSpeakDeck" value="day3" placeholder="VD: day2, day3, day4..." />
+      <div class="modal-actions">
+        <button class="secondary-btn" id="btnCloseSpeak">Hủy</button>
+        <button class="primary-btn" style="width:auto; margin-top:0; padding:9px 16px;" id="btnSaveSpeak">Lưu câu nói</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -723,7 +777,23 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       { id: "sp_6", deck: "spell", en: "several instances", vi: "Một vài trường hợp", ex: "In several instances, goods left without sign-off.", trap: "Số nhiều sau several (tránh instance)" }
     ];
 
-    const DECKS = [
+        const SEED_SPEAKING = [
+      // Ngày 1 · Group Reporting
+      { id: "sp1_1", deck: "day1", raw: "We are finalizing / the group reporting package / and will share the draft / by Friday.", vi: "Chúng tôi đang hoàn thiện gói báo cáo tập đoàn và sẽ gửi bản nháp trước thứ Sáu." },
+      { id: "sp1_2", deck: "day1", raw: "Could you clarify / the variance in operating expenses / compared to last quarter?", vi: "Bạn có thể làm rõ chênh lệch chi phí hoạt động so với quý trước không?" },
+      { id: "sp1_3", deck: "day1", raw: "Let us walk through / the key audit findings / before aligning on next steps.", vi: "Hãy điểm qua các phát hiện kiểm toán chính trước khi thống nhất bước tiếp theo." },
+      { id: "sp1_4", deck: "day1", raw: "Please bear with me / while I double-check / the supporting invoices.", vi: "Vui lòng đợi tôi một chút trong lúc tôi kiểm tra lại hóa đơn chứng từ." },
+
+      // Ngày 2 · COSO 2013 & Doanh thu – Xuất kho
+      { id: "sp2_1", deck: "day2", raw: "During our walkthrough, / we identified a control gap / in the revenue recognition process / at a manufacturing client.", vi: "Trong buổi kiểm tra quy trình, chúng tôi phát hiện lỗ hổng kiểm soát ở khâu ghi nhận doanh thu tại một khách hàng sản xuất." },
+      { id: "sp2_2", deck: "day2", raw: "In several instances, / finished goods were dispatched / without prior approval / from the accounting team / in the ERP system.", vi: "Trong một vài trường hợp, thành phẩm được xuất kho khi chưa có phê duyệt trước từ bộ phận kế toán trên ERP." },
+      { id: "sp2_3", deck: "day2", raw: "Supporting shipping documents / were forwarded to accounting / only after delivery.", vi: "Chứng từ giao hàng chỉ được chuyển cho bộ phận kế toán sau khi đã giao." },
+      { id: "sp2_4", deck: "day2", raw: "This exposes the client / to completeness / and cut-off risks / in revenue recognition.", vi: "Điều này khiến khách hàng đối mặt rủi ro ghi nhận thiếu và sai kỳ trong doanh thu." },
+      { id: "sp2_5", deck: "day2", raw: "We recommend enforcing / a strict dispatch approval rule / before any goods / leave the facility.", vi: "Chúng tôi đề xuất áp dụng bắt buộc quy tắc duyệt xuất kho trước khi hàng rời nhà máy." },
+      { id: "sp2_6", deck: "day2", raw: "Gate security / should release a shipment / only when the delivery note / bears an approved digital sign-off / from accounting.", vi: "Bảo vệ cổng chỉ nên cho xuất lô hàng khi phiếu giao có phê duyệt điện tử từ kế toán." }
+    ];
+
+const DECKS = [
       { id: "all", label: "Tất cả" },
       { id: "due", label: "Cần ôn" },
       { id: "day1", label: "Ngày 1 · Reporting" },
@@ -740,6 +810,8 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
     let quizState = null;
     let typeState = null;
     let matchState = null;
+    let speakIndex = 0;
+    let speakShowVi = true;
     let quizDir = "en-vi";
     let resetArmed = false;
 
@@ -754,11 +826,12 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
             reviewsToday: parsed.reviewsToday || 0,
             lastDate: parsed.lastDate || todayStr(),
             syncUrl: parsed.syncUrl || "",
+            customSentences: Array.isArray(parsed.customSentences) ? parsed.customSentences : [],
             lastSyncAt: parsed.lastSyncAt || 0
           };
         }
       } catch (e) {}
-      return { progress: {}, customCards: [], reviewsToday: 0, lastDate: todayStr(), syncUrl: "", lastSyncAt: 0 };
+      return { progress: {}, customCards: [], reviewsToday: 0, lastDate: todayStr(), syncUrl: "", customSentences: [], lastSyncAt: 0 };
     }
 
     function saveState() {
@@ -783,6 +856,9 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
 
     function allCards() {
       return [...SEED_CARDS, ...state.customCards];
+    }
+    function allSentences() {
+      return [...SEED_SPEAKING, ...(state.customSentences || [])];
     }
 
     function getProg(id) {
@@ -863,7 +939,7 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       document.getElementById("statDue").textContent = due;
       document.getElementById("statLearning").textContent = Math.max(0, learning);
       document.getElementById("statMastered").textContent = mastered;
-      document.getElementById("footerNote").textContent = `v2-sync · Hôm nay: ${state.reviewsToday} lượt · Tổng: ${cards.length} từ`;
+      document.getElementById("footerNote").textContent = `v3-speak · Hôm nay: ${state.reviewsToday} lượt · Tổng: ${cards.length} từ`;
     }
 
     function renderPills() {
@@ -1321,6 +1397,66 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       });
     }
 
+    // ---------- SPEAKING (CHUNKED SHADOWING) MODE ----------
+    function renderSpeak(stage) {
+      const allS = allSentences();
+      const sents = (activeDeck === "all" || activeDeck === "due" || activeDeck === "spell")
+        ? allS
+        : allS.filter(s => s.deck === activeDeck);
+      const list = sents.length ? sents : allS;
+      if (speakIndex >= list.length) speakIndex = 0;
+      if (speakIndex < 0) speakIndex = list.length - 1;
+      const item = list[speakIndex];
+      const chunks = item.raw.split("/").map(x => x.trim()).filter(Boolean);
+      const fullSentence = chunks.join(" ");
+
+      stage.innerHTML = `
+        <div class="fc-meta">
+          <span class="badge">${escapeHtml(deckLabel(item.deck))}</span>
+          <span>Câu ${speakIndex + 1}/${list.length} · Chạm từng cụm để nghe</span>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+          <div class="chunk-wrap">
+            ${chunks.map((c, idx) => `
+              <button class="chunk-chip" type="button" data-ci="${idx}"><span class="chunk-idx">${idx + 1}</span>${escapeHtml(c)}</button>
+              ${idx < chunks.length - 1 ? `<span class="chunk-slash">/</span>` : ""}
+            `).join("")}
+          </div>
+          <div class="audio-row" style="margin-top:12px;">
+            <button class="audio-btn" type="button" id="btnSpFull">🔊 Cả câu (A)</button>
+            <button class="audio-btn" type="button" id="btnSpSlow">🐢 Chậm 0.8x (S)</button>
+            <button class="audio-btn" type="button" id="btnSpVi" style="background:var(--surface-2); color:var(--text); border-color:var(--line);">${speakShowVi ? "Ẩn nghĩa (V)" : "Hiện nghĩa (V)"}</button>
+          </div>
+          <div style="min-height:46px; margin-top:12px; text-align:center; font-size:0.88rem; color:#475569;">
+            ${speakShowVi ? escapeHtml(item.vi || "") : ""}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="secondary-btn" id="btnSpPrev" style="flex:1;">← Câu trước</button>
+          <button class="secondary-btn" id="btnSpAdd" style="flex:0 0 auto;">+ Thêm câu</button>
+          <button class="primary-btn" id="btnSpNext" style="flex:1; margin-top:0; padding:9px 14px;">Câu tiếp →</button>
+        </div>
+        <div class="shortcut-bar">Phím tắt: <b>1–${Math.min(9, chunks.length)}</b> nghe từng cụm · <b>A</b> cả câu · <b>S</b> chậm · <b>←/→</b> đổi câu · <b>V</b> nghĩa</div>
+      `;
+
+      stage.querySelectorAll(".chunk-chip").forEach(btn => {
+        btn.onclick = () => {
+          stage.querySelectorAll(".chunk-chip").forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          const c = chunks[Number(btn.dataset.ci)];
+          speakText(c, 0.86);
+        };
+      });
+      document.getElementById("btnSpFull").onclick = () => speakText(fullSentence, 0.96);
+      document.getElementById("btnSpSlow").onclick = () => speakText(fullSentence, 0.78);
+      document.getElementById("btnSpVi").onclick = () => { speakShowVi = !speakShowVi; renderStage(); };
+      document.getElementById("btnSpPrev").onclick = () => { speakIndex = (speakIndex - 1 + list.length) % list.length; renderStage(); };
+      document.getElementById("btnSpNext").onclick = () => { speakIndex = (speakIndex + 1) % list.length; renderStage(); };
+      document.getElementById("btnSpAdd").onclick = () => {
+        document.getElementById("speakModal").classList.add("open");
+      };
+    }
+
     function renderStage() {
       const stage = document.getElementById("stage");
       const cards = filteredCards();
@@ -1328,6 +1464,7 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       else if (activeMode === "quiz") renderQuiz(stage, cards);
       else if (activeMode === "typing") renderTyping(stage, cards);
       else if (activeMode === "match") renderMatch(stage, cards);
+      else if (activeMode === "speak") renderSpeak(stage);
     }
 
     // Tabs
@@ -1405,6 +1542,21 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
           const b = document.getElementById("btnQuizSpeak"); if (b) { e.preventDefault(); b.click(); }
         } else if (e.key.toLowerCase() === "s") {
           const b = document.getElementById("btnQuizSlow"); if (b) { e.preventDefault(); b.click(); }
+        }
+      } else if (activeMode === "speak") {
+        if (e.key === "ArrowRight") {
+          const b = document.getElementById("btnSpNext"); if (b) { e.preventDefault(); b.click(); }
+        } else if (e.key === "ArrowLeft") {
+          const b = document.getElementById("btnSpPrev"); if (b) { e.preventDefault(); b.click(); }
+        } else if (e.key.toLowerCase() === "a") {
+          const b = document.getElementById("btnSpFull"); if (b) { e.preventDefault(); b.click(); }
+        } else if (e.key.toLowerCase() === "s") {
+          const b = document.getElementById("btnSpSlow"); if (b) { e.preventDefault(); b.click(); }
+        } else if (e.key.toLowerCase() === "v") {
+          const b = document.getElementById("btnSpVi"); if (b) { e.preventDefault(); b.click(); }
+        } else if (/^[1-9]$/.test(e.key)) {
+          const chip = document.querySelector(`.chunk-chip[data-ci="${Number(e.key) - 1}"]`);
+          if (chip) { e.preventDefault(); chip.click(); }
         }
       } else if (activeMode === "match") {
         if (e.key === "Enter" || e.code === "Space" || e.key.toLowerCase() === "r") {
@@ -1580,7 +1732,28 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       toast(`Đã thêm ${added} từ vào ${deckLabel(deck)}!`);
     };
 
-    [addModal, backupModal, browseModal, bulkModal].forEach(m => {
+    const speakModal = document.getElementById("speakModal");
+    document.getElementById("btnCloseSpeak").onclick = () => speakModal.classList.remove("open");
+    document.getElementById("btnSaveSpeak").onclick = () => {
+      const raw = document.getElementById("inSpeakRaw").value.trim();
+      const vi = document.getElementById("inSpeakVi").value.trim();
+      const deck = normalizeDeckId(document.getElementById("inSpeakDeck").value);
+      if (!raw) { toast("Hãy nhập câu tiếng Anh"); return; }
+      if (!state.customSentences) state.customSentences = [];
+      state.customSentences.push({ id: "sp_c_" + Date.now(), deck, raw, vi });
+      saveState();
+      scheduleCloudPush();
+      document.getElementById("inSpeakRaw").value = "";
+      document.getElementById("inSpeakVi").value = "";
+      speakModal.classList.remove("open");
+      activeDeck = "all";
+      speakIndex = allSentences().length - 1;
+      renderPills();
+      renderStage();
+      toast("Đã thêm câu nói mới!");
+    };
+
+    [addModal, backupModal, browseModal, bulkModal, speakModal].forEach(m => {
       m.onclick = (e) => { if (e.target === m) m.classList.remove("open"); };
     });
 
@@ -1637,6 +1810,18 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
         state.reviewsToday = remote.reviewsToday;
         changed = true;
       }
+      const rSents = Array.isArray(remote.customSentences) ? remote.customSentences : [];
+      if (rSents.length) {
+        const sMap = new Map();
+        (state.customSentences || []).forEach(s => sMap.set(s.id, s));
+        rSents.forEach(rs => {
+          if (rs && rs.id && !sMap.has(rs.id)) {
+            sMap.set(rs.id, rs);
+            changed = true;
+          }
+        });
+        state.customSentences = Array.from(sMap.values());
+      }
       return changed;
     }
 
@@ -1681,6 +1866,7 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
         const payload = {
           progress: state.progress,
           customCards: state.customCards,
+          customSentences: state.customSentences || [],
           reviewsToday: state.reviewsToday,
           lastDate: state.lastDate,
           savedAt: Date.now()
