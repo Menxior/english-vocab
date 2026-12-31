@@ -443,6 +443,8 @@
     .modal {
       width: 100%;
       max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
       background: var(--surface);
       border-radius: 16px;
       padding: 18px;
@@ -861,7 +863,7 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       document.getElementById("statDue").textContent = due;
       document.getElementById("statLearning").textContent = Math.max(0, learning);
       document.getElementById("statMastered").textContent = mastered;
-      document.getElementById("footerNote").textContent = `Hôm nay đã ôn: ${state.reviewsToday} lượt · Tổng: ${cards.length} từ`;
+      document.getElementById("footerNote").textContent = `v2-sync · Hôm nay: ${state.reviewsToday} lượt · Tổng: ${cards.length} từ`;
     }
 
     function renderPills() {
