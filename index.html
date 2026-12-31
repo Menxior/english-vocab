@@ -26,6 +26,7 @@
       --shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
     }
 
+    html { overflow-y: scroll; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
@@ -170,6 +171,9 @@
       border-radius: var(--radius);
       box-shadow: var(--shadow);
       padding: 18px;
+      min-height: 490px;
+      display: flex;
+      flex-direction: column;
     }
 
     /* Flashcard 3D */
@@ -196,31 +200,36 @@
     }
 
     .flashcard {
-      min-height: 230px;
+      height: 315px;
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 24px 18px;
+      padding: 28px 18px 20px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       align-items: center;
       text-align: center;
       cursor: pointer;
+      overflow-y: auto;
       background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
-      transition: transform 0.14s ease, border-color 0.15s ease;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
       user-select: none;
     }
-    .flashcard:active { transform: scale(0.99); }
+    .flashcard:active { border-color: #93c5fd; }
     .flashcard.flipped {
       border-color: #c7d6fa;
       background: linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%);
     }
     .fc-word {
-      font-size: 1.55rem;
+      font-size: 1.48rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--text);
       margin-bottom: 6px;
+      min-height: 2.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .fc-sub {
       font-size: 0.85rem;
@@ -256,11 +265,18 @@
       color: var(--muted);
     }
 
+    .action-slot {
+      margin-top: 14px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
     .rate-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 0;
     }
     .rate-btn {
       border: 1px solid transparent;
@@ -311,10 +327,14 @@
 
     /* Quiz */
     .quiz-q {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 800;
       text-align: center;
-      margin: 14px 0 6px;
+      margin: 12px 0 6px;
+      min-height: 3.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .quiz-opts {
       display: grid;
@@ -494,7 +514,8 @@
     }
     .audio-btn:active { transform: scale(0.96); }
     .shortcut-bar {
-      margin-top: 10px;
+      margin-top: auto;
+      padding-top: 12px;
       text-align: center;
       font-size: 0.72rem;
       color: var(--muted);
@@ -884,23 +905,63 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
       toast._tm = setTimeout(() => t.classList.remove("show"), 1800);
     }
 
-    function speakText(text, rate = 1.0) {
+    // Preload voices cleanly for Chrome/Safari
+    if ("speechSynthesis" in window && window.speechSynthesis) {
+      try { window.speechSynthesis.getVoices(); } catch (e) {}
+      if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          try { window.speechSynthesis.getVoices(); } catch (e) {}
+        };
+      }
+    }
+
+    function playFallbackAudio(text) {
       try {
-        if (!("speechSynthesis" in window) || !window.speechSynthesis) {
-          toast("Trình duyệt này chưa hỗ trợ đọc giọng nói — mở trên Chrome/Edge để nghe");
+        const q = encodeURIComponent(String(text || "").slice(0, 180));
+        const audio = new Audio(`https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${q}`);
+        audio.play().catch(() => {
+          toast("Mở trên Chrome/Safari/Edge và kiểm tra âm lượng máy nhé");
+        });
+      } catch (e) {
+        toast("Mở trên Chrome/Safari/Edge và kiểm tra âm lượng máy nhé");
+      }
+    }
+
+    function speakText(text, rate = 1.0) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      try {
+        const synth = window.speechSynthesis;
+        if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
+          playFallbackAudio(clean);
           return;
         }
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(text || ""));
-        u.lang = "en-US";
-        u.rate = rate;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const enVoice = voices.find(v => /en-US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-        if (enVoice) u.voice = enVoice;
-        u.onerror = () => toast("Không phát được âm thanh trên trình duyệt này");
-        window.speechSynthesis.speak(u);
+        if (synth.paused) synth.resume();
+        if (synth.speaking || synth.pending) synth.cancel();
+
+        setTimeout(() => {
+          const u = new SpeechSynthesisUtterance(clean);
+          u.lang = "en-US";
+          u.rate = rate;
+          u.volume = 1.0;
+
+          const voices = synth.getVoices ? synth.getVoices() : [];
+          // Prefer offline/local English voice (most reliable across Chrome/Safari/Android)
+          const enVoice =
+            voices.find(v => v.localService && /en-US/i.test(v.lang)) ||
+            voices.find(v => v.localService && /^en/i.test(v.lang)) ||
+            voices.find(v => /en-US/i.test(v.lang)) ||
+            voices.find(v => /^en/i.test(v.lang));
+          if (enVoice) u.voice = enVoice;
+
+          u.onerror = (ev) => {
+            if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
+            playFallbackAudio(clean);
+          };
+          synth.speak(u);
+        }, 60);
       } catch (err) {
-        toast("Không phát được âm thanh trên trình duyệt này");
+        playFallbackAudio(clean);
       }
     }
 
@@ -949,8 +1010,9 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
                ${card.trap ? `<div class="fc-trap">⚠️ ${escapeHtml(card.trap)}</div>` : ""}`
           }
         </div>
+        <div class="action-slot">
         ${!fcFlipped
-          ? `<button class="primary-btn" id="btnFlip">Hiện đáp án (Space)</button>`
+          ? `<button class="primary-btn" style="margin-top:0; height:52px;" id="btnFlip">Hiện đáp án (Space)</button>`
           : `<div class="rate-grid">
                <button class="rate-btn again" data-q="0"><span class="kbd" style="margin-right:3px;">1</span>Quên<span class="iv">${sm2Preview(p, 0)}</span></button>
                <button class="rate-btn hard" data-q="1"><span class="kbd" style="margin-right:3px;">2</span>Khó<span class="iv">${sm2Preview(p, 1)}</span></button>
@@ -958,6 +1020,7 @@ walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough in
                <button class="rate-btn easy" data-q="3"><span class="kbd" style="margin-right:3px;">4</span>Dễ<span class="iv">${sm2Preview(p, 3)}</span></button>
              </div>`
         }
+        </div>
         <div class="shortcut-bar">Phím tắt: <b>Space</b> lật · <b>1–4</b> đánh giá · <b>A</b> nghe · <b>S</b> chậm · <b>E</b> ví dụ</div>
       `;
 
