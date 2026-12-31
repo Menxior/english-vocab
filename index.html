@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Anki Vocab · Audit & Advisory</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #eef1f5;
+      --text: #161b26;
+      --muted: #5d6678;
+      --line: #e2e6ee;
+      --primary: #1d4ed8;
+      --primary-soft: #eff4ff;
+      --again: #dc2626;
+      --again-soft: #fef2f2;
+      --hard: #d97706;
+      --hard-soft: #fffbeb;
+      --good: #059669;
+      --good-soft: #ecfdf5;
+      --easy: #2563eb;
+      --easy-soft: #eff6ff;
+      --radius: 16px;
+      --shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 40px;
+      flex: 1;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+
+    /* Stats bar */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .stat .num {
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .stat .lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .stat.due .num { color: var(--again); }
+    .stat.learn .num { color: var(--hard); }
+    .stat.done .num { color: var(--good); }
+
+    /* Deck filter pills */
+    .pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    /* Mode tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 13px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Cards & panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    /* Flashcard 3D */
+    .fc-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+    .badge.spell {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .flashcard {
+      min-height: 230px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
+      transition: transform 0.14s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .flashcard:active { transform: scale(0.99); }
+    .flashcard.flipped {
+      border-color: #c7d6fa;
+      background: linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%);
+    }
+    .fc-word {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .fc-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .fc-meaning {
+      font-size: 1.25rem;
+      font-weight: 750;
+      color: var(--primary);
+      margin: 10px 0 8px;
+    }
+    .fc-example {
+      font-size: 0.9rem;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-top: 8px;
+      max-width: 100%;
+    }
+    .fc-trap {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+    .fc-hint {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .rate-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .rate-btn {
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 4px;
+      cursor: pointer;
+      font-weight: 750;
+      font-size: 0.84rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .rate-btn span.iv {
+      font-size: 0.7rem;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+    .rate-btn.again { background: var(--again-soft); color: var(--again); border-color: #fecaca; }
+    .rate-btn.hard { background: var(--hard-soft); color: var(--hard); border-color: #fde68a; }
+    .rate-btn.good { background: var(--good-soft); color: var(--good); border-color: #a7f3d0; }
+    .rate-btn.easy { background: var(--easy-soft); color: var(--easy); border-color: #bfdbfe; }
+    .rate-btn:active { transform: scale(0.97); }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary-btn:active { transform: scale(0.99); }
+    .secondary-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    /* Quiz */
+    .quiz-q {
+      font-size: 1.25rem;
+      font-weight: 800;
+      text-align: center;
+      margin: 14px 0 6px;
+    }
+    .quiz-opts {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .opt-btn {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .opt-btn.correct { background: var(--good-soft); border-color: var(--good); color: #065f46; }
+    .opt-btn.wrong { background: var(--again-soft); border-color: var(--again); color: #991b1b; }
+    .feedback {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      background: var(--surface-2);
+    }
+
+    /* Typing */
+    .type-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      font-size: 1rem;
+      margin-top: 10px;
+      outline: none;
+    }
+    .type-input:focus { border-color: var(--primary); }
+    .type-result {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+    .type-result.ok { background: var(--good-soft); border: 1px solid #a7f3d0; color: #065f46; }
+    .type-result.bad { background: var(--again-soft); border: 1px solid #fecaca; color: #991b1b; }
+    .diff-ok { background: #bbf7d0; color: #064e3b; border-radius: 3px; padding: 0 1px; }
+    .diff-bad { background: #fecaca; color: #7f1d1d; text-decoration: line-through; border-radius: 3px; padding: 0 1px; }
+    .diff-miss { background: #fef08a; color: #713f12; border-radius: 3px; padding: 0 2px; font-weight: 700; }
+
+    /* Match */
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .match-item {
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 0.82rem;
+      font-weight: 650;
+      text-align: center;
+      cursor: pointer;
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .match-item.sel { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .match-item.done { opacity: 0.35; pointer-events: none; background: var(--good-soft); border-color: var(--good); }
+    .match-item.err { border-color: var(--again); background: var(--again-soft); color: var(--again); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    }
+    .modal h3 { margin: 0 0 10px; font-size: 1.02rem; }
+    .modal label { display: block; font-size: 0.78rem; color: var(--muted); margin: 8px 0 3px; font-weight: 600; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+    }
+    .empty-state h3 { margin: 0 0 6px; }
+    .empty-state p { color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.84rem;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .hidden { display: none !important; }
+    .kbd {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.08);
+      color: inherit;
+      margin-right: 6px;
+      vertical-align: middle;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .audio-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .audio-btn {
+      border: 1px solid #c7d6fa;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .audio-btn:active { transform: scale(0.96); }
+    .shortcut-bar {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Anki Vocab · Audit & Advisory</h1>
+        <p>Lặp lại ngắt quãng (SM-2) · Tự lưu trên máy</p>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnAdd">+ Thêm từ</button>
+        <button class="icon-btn" id="btnBackup">Sao lưu</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat due">
+        <div class="num" id="statDue">0</div>
+        <div class="lbl">Cần ôn hôm nay</div>
+      </div>
+      <div class="stat learn">
+        <div class="num" id="statLearning">0</div>
+        <div class="lbl">Đang học</div>
+      </div>
+      <div class="stat done">
+        <div class="num" id="statMastered">0</div>
+        <div class="lbl">Đã thuộc (≥3 ngày)</div>
+      </div>
+    </div>
+
+    <div class="pills" id="deckPills"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-mode="flashcard">Thẻ lật</button>
+      <button class="tab" data-mode="quiz">Trắc nghiệm</button>
+      <button class="tab" data-mode="typing">Gõ chính tả</button>
+      <button class="tab" data-mode="match">Ghép cặp</button>
+    </div>
+
+    <div class="panel" id="stage"></div>
+
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <span style="font-size:0.75rem; color:var(--muted);" id="footerNote"></span>
+      <button class="icon-btn" id="btnBrowse">Xem danh sách từ</button>
+    </div>
+  </div>
+
+  <!-- Add Word Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <h3>Thêm từ / cụm từ mới</h3>
+      <label>Từ hoặc cụm từ (tiếng Anh)</label>
+      <input id="inWord" placeholder="VD: cut-off testing" />
+      <label>Nghĩa tiếng Việt</label>
+      <input id="inMeaning" placeholder="VD: Kiểm tra đúng kỳ" />
+      <label>Câu ví dụ ngắn</label>
+      <textarea id="inExample" rows="2" placeholder="VD: We perform cut-off testing around year-end."></textarea>
+      <label>Nhóm bài học</label>
+      <input id="inDeck" type="text" list="deckSuggestions" placeholder="VD: Ngày 3, Ngày 4, Bẫy chính tả..." value="day3" />
+      <datalist id="deckSuggestions">
+        <option value="day1">Ngày 1 · Group Reporting</option>
+        <option value="day2">Ngày 2 · COSO</option>
+        <option value="day3">Ngày 3</option>
+        <option value="day4">Ngày 4</option>
+        <option value="day5">Ngày 5</option>
+        <option value="day6">Ngày 6</option>
+        <option value="day7">Ngày 7</option>
+        <option value="spell">Bẫy chính tả</option>
+        <option value="custom">Tự thêm</option>
+      </datalist>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="btnCloseAdd">Hủy</button>
+        <button class="primary-btn" style="width:auto; margin-top:0; padding:9px 16px;" id="btnSaveWord">Lưu từ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup Modal -->
+  <div class="modal-backdrop" id="backupModal">
+    <div class="modal">
+      <h3>Sao lưu & Khôi phục tiến độ</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">Tiến độ SM-2 và từ tự thêm được lưu tự động trên trình duyệt. Bạn có thể xuất JSON để cất giữ hoặc mở lại trên máy khác.</p>
+      <div style="display:grid; gap:8px;">
+        <button class="primary-btn" style="margin-top:0;" id="btnOpenBulk">Nhập nhanh nhiều từ (Ngày 3, 4...)</button>
+        <button class="secondary-btn" id="btnExport">Tải file JSON sao lưu</button>
+        <label style="margin-top:4px;">Khôi phục từ file JSON</label>
+        <input type="file" id="fileImport" accept="application/json" />
+        <button class="secondary-btn" id="btnCopySummary">Sao chép tóm tắt tiến độ</button>
+        <button class="secondary-btn" style="color:var(--again); border-color:#fecaca;" id="btnReset">Đặt lại toàn bộ tiến độ</button>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="btnCloseBackup">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browse List Modal -->
+  <div class="modal-backdrop" id="browseModal">
+    <div class="modal" style="max-height:80vh; display:flex; flex-direction:column;">
+      <h3>Danh sách từ trong bộ hiện tại</h3>
+      <div id="browseList" style="overflow-y:auto; flex:1; margin-top:6px;"></div>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="btnCloseBrowse">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Bulk Import Modal -->
+  <div class="modal-backdrop" id="bulkModal">
+    <div class="modal">
+      <h3>Nhập nhanh từ bài học mới</h3>
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 8px;">Mỗi dòng 1 từ theo dạng:<br/><code>từ tiếng Anh | nghĩa tiếng Việt | câu ví dụ (tùy chọn)</code></p>
+      <label>Nhóm / Ngày học</label>
+      <input id="bulkDeck" value="day3" placeholder="VD: day3, day4, day5..." />
+      <label>Danh sách từ (dán thẳng từ khung chat)</label>
+      <textarea id="bulkText" rows="6" placeholder="cut-off testing | Kiểm tra đúng kỳ | We perform cut-off testing around year-end.
+walkthrough interview | Phỏng vấn quy trình | We scheduled a walkthrough interview with finance."></textarea>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="btnCloseBulk">Hủy</button>
+        <button class="primary-btn" style="width:auto; margin-top:0; padding:9px 16px;" id="btnSaveBulk">Thêm tất cả</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "anki_vocab_audit_v1";
+    const DAY_MS = 86400000;
+
+    const SEED_CARDS = [
+      // Ngày 1: Group Reporting & Email kiểm toán
+      { id: "d1_1", deck: "day1", en: "reconcile discrepancies", vi: "Đối chiếu và xử lý chênh lệch", ex: "We need to reconcile discrepancies between the ledger and bank statements." },
+      { id: "d1_2", deck: "day1", en: "walk someone through", vi: "Điểm qua từng bước cho ai đó", ex: "Let me walk you through the reporting timeline." },
+      { id: "d1_3", deck: "day1", en: "acknowledge receipt", vi: "Xác nhận đã nhận tài liệu", ex: "I am writing to acknowledge receipt of the files." },
+      { id: "d1_4", deck: "day1", en: "align on next steps", vi: "Thống nhất bước tiếp theo", ex: "Let's align on next steps before we end the call." },
+      { id: "d1_5", deck: "day1", en: "bear with me", vi: "Vui lòng đợi tôi một chút", ex: "Please bear with me while I open the workbook." },
+      { id: "d1_6", deck: "day1", en: "hop on a quick call", vi: "Gọi trao đổi nhanh", ex: "Can we hop on a quick call at 3 PM?" },
+      { id: "d1_7", deck: "day1", en: "double-check", vi: "Kiểm tra lại lần hai", ex: "Always double-check totals before sending." },
+      { id: "d1_8", deck: "day1", en: "touch base", vi: "Cập nhật nhanh tình hình", ex: "Just touching base on our Friday deadline." },
+      { id: "d1_9", deck: "day1", en: "review note", vi: "Ghi chú soát xét", ex: "Clear all review notes before final sign-off." },
+      { id: "d1_10", deck: "day1", en: "on track", vi: "Đúng tiến độ", ex: "We are on track to finalize the package by Friday." },
+
+      // Ngày 2: COSO 2013 & Doanh thu – Xuất kho
+      { id: "d2_1", deck: "day2", en: "segregation of duties", vi: "Phân tách nhiệm vụ (SoD)", ex: "Without proper segregation of duties, the workflow stays exposed to override risk." },
+      { id: "d2_2", deck: "day2", en: "override risk", vi: "Rủi ro vượt quyền kiểm soát", ex: "Overlapping access rights create an override risk." },
+      { id: "d2_3", deck: "day2", en: "control gap", vi: "Lỗ hổng kiểm soát", ex: "We identified a control gap in the revenue recognition process." },
+      { id: "d2_4", deck: "day2", en: "mitigate the risk", vi: "Giảm thiểu rủi ro", ex: "Automated approvals help mitigate duplicate payment risk." },
+      { id: "d2_5", deck: "day2", en: "preventive control", vi: "Kiểm soát phòng ngừa (chặn từ đầu)", ex: "A system block is a strong preventive control." },
+      { id: "d2_6", deck: "day2", en: "detective control", vi: "Kiểm soát phát hiện (bắt lỗi sau)", ex: "Monthly bank reconciliation is a detective control." },
+      { id: "d2_7", deck: "day2", en: "maker-checker", vi: "Kiểm soát người tạo – người duyệt", ex: "We recommend enabling automated maker-checker approval." },
+      { id: "d2_8", deck: "day2", en: "audit trail", vi: "Dấu vết kiểm toán", ex: "Every system change must leave a clear audit trail." },
+      { id: "d2_9", deck: "day2", en: "walkthrough", vi: "Kiểm tra xuyên suốt quy trình", ex: "During our walkthrough, we observed how shipments are released." },
+      { id: "d2_10", deck: "day2", en: "revenue recognition", vi: "Ghi nhận doanh thu", ex: "Review the revenue recognition criteria before closing.", trap: "Hay gõ nhầm: reconginition → recognition" },
+      { id: "d2_11", deck: "day2", en: "finished goods", vi: "Thành phẩm", ex: "Finished goods left the warehouse without prior approval." },
+      { id: "d2_12", deck: "day2", en: "release a shipment", vi: "Cho phép xuất lô hàng", ex: "Gate security should release a shipment only with digital sign-off.", trap: "Hay gõ nhầm: shippment → shipment" },
+      { id: "d2_13", deck: "day2", en: "prior system approval", vi: "Phê duyệt trước trên hệ thống", ex: "No goods may leave without prior system approval." },
+      { id: "d2_14", deck: "day2", en: "digital sign-off", vi: "Phê duyệt / ký duyệt điện tử", ex: "The delivery note must carry an approved digital sign-off.", trap: "Hay gõ nhầm: digitial sing-off → digital sign-off" },
+      { id: "d2_15", deck: "day2", en: "completeness risk", vi: "Rủi ro ghi nhận thiếu", ex: "Late documents create completeness and cut-off risks.", trap: "Hay gõ nhầm: completenses → completeness" },
+      { id: "d2_16", deck: "day2", en: "warehouse keeper", vi: "Thủ kho", ex: "The warehouse keeper prepares the delivery note." },
+      { id: "d2_17", deck: "day2", en: "accounting team", vi: "Bộ phận kế toán", ex: "Documents were forwarded to the accounting team afterward.", trap: "Hay gõ nhầm: accoungting → accounting" },
+      { id: "d2_18", deck: "day2", en: "gate security", vi: "Bảo vệ cổng kho", ex: "Gate security verifies approval before release." },
+      { id: "d2_19", deck: "day2", en: "enforce a rule", vi: "Áp dụng bắt buộc một quy tắc", ex: "We recommend enforcing a strict dispatch approval rule." },
+      { id: "d2_20", deck: "day2", en: "remain unresolved", vi: "Vẫn chưa được giải quyết", ex: "The risk we discussed yesterday remains unresolved." },
+
+      // Bẫy chính tả thực chiến từ bài viết của bạn
+      { id: "sp_1", deck: "spell", en: "identified", vi: "Đã xác định / phát hiện", ex: "We identified a control gap during testing.", trap: "Tránh: indentified" },
+      { id: "sp_2", deck: "spell", en: "forwarded", vi: "Đã chuyển tiếp", ex: "Documents were forwarded to accounting afterward.", trap: "Tránh: fowarded / forewared" },
+      { id: "sp_3", deck: "spell", en: "separate", vi: "Tách riêng / phân biệt", ex: "IT split access rights into separate roles.", trap: "Mẹo: sep-a-rat-e (tránh seperate)" },
+      { id: "sp_4", deck: "spell", en: "suggest", vi: "Đề xuất", ex: "I suggest the company set up approval rules.", trap: "Tránh: sugged" },
+      { id: "sp_5", deck: "spell", en: "delivered", vi: "Đã giao hàng", ex: "Goods were delivered before documents arrived.", trap: "Tránh: deliveried" },
+      { id: "sp_6", deck: "spell", en: "several instances", vi: "Một vài trường hợp", ex: "In several instances, goods left without sign-off.", trap: "Số nhiều sau several (tránh instance)" }
+    ];
+
+    const DECKS = [
+      { id: "all", label: "Tất cả" },
+      { id: "due", label: "Cần ôn" },
+      { id: "day1", label: "Ngày 1 · Reporting" },
+      { id: "day2", label: "Ngày 2 · COSO" },
+      { id: "spell", label: "Bẫy chính tả" },
+      { id: "custom", label: "Tự thêm" }
+    ];
+
+    let state = loadState();
+    let activeDeck = "all";
+    let activeMode = "flashcard";
+    let fcIndex = 0;
+    let fcFlipped = false;
+    let quizState = null;
+    let typeState = null;
+    let matchState = null;
+    let quizDir = "en-vi";
+    let resetArmed = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            progress: parsed.progress || {},
+            customCards: parsed.customCards || [],
+            reviewsToday: parsed.reviewsToday || 0,
+            lastDate: parsed.lastDate || todayStr()
+          };
+        }
+      } catch (e) {}
+      return { progress: {}, customCards: [], reviewsToday: 0, lastDate: todayStr() };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
+
+    function ensureDayReset() {
+      const t = todayStr();
+      if (state.lastDate !== t) {
+        state.lastDate = t;
+        state.reviewsToday = 0;
+        saveState();
+      }
+    }
+
+    function allCards() {
+      return [...SEED_CARDS, ...state.customCards];
+    }
+
+    function getProg(id) {
+      return state.progress[id] || { reps: 0, interval: 0, ease: 2.5, due: 0, lapses: 0 };
+    }
+
+    function isDue(card) {
+      const p = getProg(card.id);
+      return p.due <= Date.now();
+    }
+
+    function sm2Preview(prog, q) {
+      // q: 0=Again, 1=Hard, 2=Good, 3=Easy
+      let { reps, interval, ease } = prog;
+      if (q === 0) return "< 1 phút";
+      if (q === 1) {
+        const next = reps === 0 ? 0.5 : Math.max(1, Math.round(interval * 1.2));
+        return next < 1 ? "12 giờ" : `${next} ngày`;
+      }
+      if (q === 2) {
+        if (reps === 0) return "1 ngày";
+        if (reps === 1) return "3 ngày";
+        return `${Math.max(4, Math.round(interval * ease))} ngày`;
+      }
+      if (reps === 0) return "4 ngày";
+      return `${Math.max(5, Math.round(interval * ease * 1.3))} ngày`;
+    }
+
+    function applySm2(id, q) {
+      ensureDayReset();
+      const p = { ...getProg(id) };
+      const now = Date.now();
+      if (q === 0) {
+        p.reps = 0;
+        p.interval = 0;
+        p.lapses = (p.lapses || 0) + 1;
+        p.ease = Math.max(1.3, p.ease - 0.2);
+        p.due = now + 60 * 1000;
+      } else if (q === 1) {
+        p.reps = p.reps === 0 ? 1 : p.reps + 1;
+        p.interval = p.interval === 0 ? 0.5 : Math.max(1, Math.round(p.interval * 1.2));
+        p.ease = Math.max(1.3, p.ease - 0.15);
+        p.due = now + p.interval * DAY_MS;
+      } else if (q === 2) {
+        if (p.reps === 0) p.interval = 1;
+        else if (p.reps === 1) p.interval = 3;
+        else p.interval = Math.max(4, Math.round(p.interval * p.ease));
+        p.reps += 1;
+        p.due = now + p.interval * DAY_MS;
+      } else {
+        if (p.reps === 0) p.interval = 4;
+        else p.interval = Math.max(5, Math.round(p.interval * p.ease * 1.3));
+        p.reps += 1;
+        p.ease = Math.min(3.0, p.ease + 0.15);
+        p.due = now + p.interval * DAY_MS;
+      }
+      state.progress[id] = p;
+      state.reviewsToday += 1;
+      saveState();
+      updateStats();
+    }
+
+    function filteredCards() {
+      const cards = allCards();
+      if (activeDeck === "all") return cards;
+      if (activeDeck === "due") return cards.filter(isDue);
+      return cards.filter(c => c.deck === activeDeck);
+    }
+
+    function updateStats() {
+      ensureDayReset();
+      const cards = allCards();
+      const due = cards.filter(isDue).length;
+      const mastered = cards.filter(c => getProg(c.id).interval >= 3).length;
+      const learning = cards.length - mastered;
+      document.getElementById("statDue").textContent = due;
+      document.getElementById("statLearning").textContent = Math.max(0, learning);
+      document.getElementById("statMastered").textContent = mastered;
+      document.getElementById("footerNote").textContent = `Hôm nay đã ôn: ${state.reviewsToday} lượt · Tổng: ${cards.length} từ`;
+    }
+
+    function renderPills() {
+      const el = document.getElementById("deckPills");
+      el.innerHTML = "";
+      const cards = allCards();
+      const dynamicIds = [];
+      cards.forEach(c => {
+        if (!dynamicIds.includes(c.deck)) dynamicIds.push(c.deck);
+      });
+      dynamicIds.sort((a, b) => {
+        const ma = String(a).match(/^day(\d+)$/);
+        const mb = String(b).match(/^day(\d+)$/);
+        if (ma && mb) return Number(ma[1]) - Number(mb[1]);
+        if (ma) return -1;
+        if (mb) return 1;
+        if (a === "spell") return -1;
+        if (b === "spell") return 1;
+        return String(a).localeCompare(String(b));
+      });
+      const pillList = [
+        { id: "all", label: "Tất cả" },
+        { id: "due", label: "Cần ôn" },
+        ...dynamicIds.map(id => ({ id, label: deckLabel(id) }))
+      ];
+      pillList.forEach(d => {
+        let count = 0;
+        if (d.id === "all") count = cards.length;
+        else if (d.id === "due") count = cards.filter(isDue).length;
+        else count = cards.filter(c => c.deck === d.id).length;
+        const btn = document.createElement("button");
+        btn.className = "pill" + (activeDeck === d.id ? " active" : "");
+        btn.textContent = `${d.label} (${count})`;
+        btn.onclick = () => {
+          activeDeck = d.id;
+          fcIndex = 0;
+          fcFlipped = false;
+          quizState = null;
+          typeState = null;
+          matchState = null;
+          renderPills();
+          renderStage();
+        };
+        el.appendChild(btn);
+      });
+    }
+
+    function normalizeDeckId(raw) {
+      const s = String(raw || "custom").trim().toLowerCase();
+      if (s === "custom" || s === "tự thêm") return "custom";
+      if (s === "spell" || s.includes("chính tả")) return "spell";
+      const m = s.match(/^(?:day|ngày|ngay)\s*(\d+)$/i);
+      if (m) return "day" + m[1];
+      return s.replace(/\s+/g, "_") || "custom";
+    }
+
+    function deckLabel(deck) {
+      if (deck === "day1") return "Ngày 1 · Reporting";
+      if (deck === "day2") return "Ngày 2 · COSO";
+      if (deck === "spell") return "Bẫy chính tả";
+      if (deck === "custom") return "Tự thêm";
+      const m = String(deck).match(/^day(\d+)$/i);
+      if (m) return `Ngày ${m[1]}`;
+      return deck;
+    }
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toast._tm);
+      toast._tm = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function speakText(text, rate = 1.0) {
+      try {
+        if (!("speechSynthesis" in window) || !window.speechSynthesis) {
+          toast("Trình duyệt này chưa hỗ trợ đọc giọng nói — mở trên Chrome/Edge để nghe");
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(text || ""));
+        u.lang = "en-US";
+        u.rate = rate;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const enVoice = voices.find(v => /en-US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+        if (enVoice) u.voice = enVoice;
+        u.onerror = () => toast("Không phát được âm thanh trên trình duyệt này");
+        window.speechSynthesis.speak(u);
+      } catch (err) {
+        toast("Không phát được âm thanh trên trình duyệt này");
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // ---------- FLASHCARD MODE ----------
+    function renderFlashcard(stage, cards) {
+      if (!cards.length) {
+        stage.innerHTML = `<div class="empty-state">
+          <h3>Đã ôn xong bộ này!</h3>
+          <p>Không còn thẻ đến hạn. Bạn có thể chuyển sang "Tất cả" hoặc thử chế độ Trắc nghiệm / Gõ chính tả.</p>
+          <button class="secondary-btn" id="btnAllNow">Xem tất cả thẻ</button>
+        </div>`;
+        document.getElementById("btnAllNow").onclick = () => {
+          activeDeck = "all";
+          fcIndex = 0;
+          renderPills();
+          renderStage();
+        };
+        return;
+      }
+
+      if (fcIndex >= cards.length) fcIndex = 0;
+      const card = cards[fcIndex];
+      const p = getProg(card.id);
+      const isSpell = card.deck === "spell";
+
+      stage.innerHTML = `
+        <div class="fc-meta">
+          <span class="badge ${isSpell ? "spell" : ""}">${escapeHtml(deckLabel(card.deck))}</span>
+          <span>Thẻ ${fcIndex + 1}/${cards.length} · ${p.interval ? `Chu kỳ ${p.interval}d` : "Thẻ mới"}</span>
+        </div>
+        <div class="flashcard ${fcFlipped ? "flipped" : ""}" id="fcBox">
+          <div class="fc-word">${escapeHtml(card.en)}</div>
+          <div class="audio-row">
+            <button class="audio-btn" type="button" id="btnSpeakWord">🔊 Nghe (A)</button>
+            <button class="audio-btn" type="button" id="btnSpeakSlow">🐢 Chậm 0.8x (S)</button>
+            ${fcFlipped ? `<button class="audio-btn" type="button" id="btnSpeakEx">🔊 Ví dụ (E)</button>` : ""}
+          </div>
+          ${!fcFlipped
+            ? `<div class="fc-hint">Chạm vào thẻ (hoặc phím Space) để xem nghĩa</div>`
+            : `<div class="fc-meaning">${escapeHtml(card.vi)}</div>
+               <div class="fc-example">${escapeHtml(card.ex)}</div>
+               ${card.trap ? `<div class="fc-trap">⚠️ ${escapeHtml(card.trap)}</div>` : ""}`
+          }
+        </div>
+        ${!fcFlipped
+          ? `<button class="primary-btn" id="btnFlip">Hiện đáp án (Space)</button>`
+          : `<div class="rate-grid">
+               <button class="rate-btn again" data-q="0"><span class="kbd" style="margin-right:3px;">1</span>Quên<span class="iv">${sm2Preview(p, 0)}</span></button>
+               <button class="rate-btn hard" data-q="1"><span class="kbd" style="margin-right:3px;">2</span>Khó<span class="iv">${sm2Preview(p, 1)}</span></button>
+               <button class="rate-btn good" data-q="2"><span class="kbd" style="margin-right:3px;">3</span>Được<span class="iv">${sm2Preview(p, 2)}</span></button>
+               <button class="rate-btn easy" data-q="3"><span class="kbd" style="margin-right:3px;">4</span>Dễ<span class="iv">${sm2Preview(p, 3)}</span></button>
+             </div>`
+        }
+        <div class="shortcut-bar">Phím tắt: <b>Space</b> lật · <b>1–4</b> đánh giá · <b>A</b> nghe · <b>S</b> chậm · <b>E</b> ví dụ</div>
+      `;
+
+      const bSW = document.getElementById("btnSpeakWord");
+      if (bSW) bSW.onclick = (e) => { e.stopPropagation(); speakText(card.en, 1.0); };
+      const bSS = document.getElementById("btnSpeakSlow");
+      if (bSS) bSS.onclick = (e) => { e.stopPropagation(); speakText(card.en, 0.78); };
+      const bSE = document.getElementById("btnSpeakEx");
+      if (bSE) bSE.onclick = (e) => { e.stopPropagation(); speakText(card.ex, 0.95); };
+
+      document.getElementById("fcBox").onclick = () => {
+        fcFlipped = !fcFlipped;
+        renderStage();
+      };
+      const btnFlip = document.getElementById("btnFlip");
+      if (btnFlip) btnFlip.onclick = () => { fcFlipped = true; renderStage(); };
+
+      stage.querySelectorAll(".rate-btn").forEach(btn => {
+        btn.onclick = () => {
+          const q = Number(btn.dataset.q);
+          applySm2(card.id, q);
+          fcFlipped = false;
+          if (activeDeck !== "due") fcIndex = (fcIndex + 1) % cards.length;
+          else fcIndex = 0;
+          renderPills();
+          renderStage();
+          if (q === 0) toast("Đã xếp lại để nhắc sớm hơn");
+          else if (q === 3) toast("Tuyệt! Chu kỳ đã giãn ra");
+        };
+      });
+    }
+
+    // ---------- QUIZ MODE ----------
+    function makeQuiz(cards) {
+      const pool = cards.length >= 4 ? cards : allCards();
+      const target = cards[Math.floor(Math.random() * cards.length)];
+      const distractors = pool.filter(c => c.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const opts = [target, ...distractors].sort(() => Math.random() - 0.5);
+      return { target, opts, picked: null };
+    }
+
+    function renderQuiz(stage, cards) {
+      if (!cards.length) {
+        stage.innerHTML = `<div class="empty-state"><h3>Chưa có thẻ trong bộ này</h3><p>Hãy chọn bộ khác để làm trắc nghiệm.</p></div>`;
+        return;
+      }
+      if (!quizState) quizState = makeQuiz(cards);
+      const { target, opts, picked } = quizState;
+      const askEn = quizDir === "en-vi";
+
+      stage.innerHTML = `
+        <div class="fc-meta">
+          <span class="badge">${escapeHtml(deckLabel(target.deck))}</span>
+          <button class="icon-btn" id="btnToggleDir" style="padding:4px 8px; font-size:0.72rem;">${askEn ? "Anh → Việt" : "Việt → Anh"}</button>
+        </div>
+        <div class="quiz-q">${escapeHtml(askEn ? target.en : target.vi)}</div>
+        <div class="audio-row" style="margin-top:6px;">
+          <button class="audio-btn" type="button" id="btnQuizSpeak">🔊 Nghe từ (A)</button>
+          <button class="audio-btn" type="button" id="btnQuizSlow">🐢 Chậm (S)</button>
+        </div>
+        <div style="text-align:center; font-size:0.78rem; color:var(--muted); margin-top:6px;">Chọn đáp án đúng</div>
+        <div class="quiz-opts">
+          ${opts.map((o, idx) => {
+            let cls = "opt-btn";
+            if (picked) {
+              if (o.id === target.id) cls += " correct";
+              else if (o.id === picked) cls += " wrong";
+            }
+            return `<button class="${cls}" data-id="${o.id}" data-idx="${idx}" ${picked ? "disabled" : ""}><span class="kbd">${idx + 1}</span>${escapeHtml(askEn ? o.vi : o.en)}</button>`;
+          }).join("")}
+        </div>
+        ${picked ? `<div class="feedback">
+          <strong>${picked === target.id ? "Chính xác!" : "Chưa đúng:"}</strong> ${escapeHtml(target.en)} — ${escapeHtml(target.vi)}<br/>
+          <span style="color:#475569;">${escapeHtml(target.ex)}</span>
+        </div>
+        <button class="primary-btn" id="btnNextQuiz">Câu tiếp theo (Enter)</button>` : ""}
+        <div class="shortcut-bar">Phím tắt: <b>1–4</b> chọn đáp án · <b>Enter/Space</b> câu tiếp · <b>D</b> đổi chiều</div>
+      `;
+
+      const bQS = document.getElementById("btnQuizSpeak");
+      if (bQS) bQS.onclick = () => speakText(target.en, 1.0);
+      const bQSl = document.getElementById("btnQuizSlow");
+      if (bQSl) bQSl.onclick = () => speakText(target.en, 0.78);
+
+      document.getElementById("btnToggleDir").onclick = () => {
+        quizDir = quizDir === "en-vi" ? "vi-en" : "en-vi";
+        quizState = makeQuiz(cards);
+        renderStage();
+      };
+      stage.querySelectorAll(".opt-btn").forEach(btn => {
+        btn.onclick = () => {
+          quizState.picked = btn.dataset.id;
+          applySm2(target.id, btn.dataset.id === target.id ? 2 : 0);
+          renderPills();
+          renderStage();
+        };
+      });
+      const nBtn = document.getElementById("btnNextQuiz");
+      if (nBtn) nBtn.onclick = () => { quizState = makeQuiz(cards); renderStage(); };
+    }
+
+    // ---------- TYPING MODE (Spelling drill) ----------
+    function makeType(cards) {
+      const target = cards[Math.floor(Math.random() * cards.length)];
+      return { target, input: "", checked: false, ok: false };
+    }
+
+    function buildDiff(typed, expected) {
+      let html = "";
+      const maxLen = Math.max(typed.length, expected.length);
+      for (let i = 0; i < maxLen; i++) {
+        const a = typed[i] || "";
+        const b = expected[i] || "";
+        if (a.toLowerCase() === b.toLowerCase() && b !== "") html += `<span class="diff-ok">${escapeHtml(b)}</span>`;
+        else if (!a && b) html += `<span class="diff-miss">${escapeHtml(b)}</span>`;
+        else if (a && !b) html += `<span class="diff-bad">${escapeHtml(a)}</span>`;
+        else html += `<span class="diff-bad">${escapeHtml(a)}</span>`;
+      }
+      return html;
+    }
+
+    function renderTyping(stage, cards) {
+      if (!cards.length) {
+        stage.innerHTML = `<div class="empty-state"><h3>Chưa có thẻ để gõ chính tả</h3><p>Hãy chọn bộ khác.</p></div>`;
+        return;
+      }
+      if (!typeState) typeState = makeType(cards);
+      const { target, input, checked, ok } = typeState;
+      const hint = target.en.split(" ").map(w => w[0] + "_".repeat(Math.max(1, w.length - 1))).join(" ");
+
+      stage.innerHTML = `
+        <div class="fc-meta">
+          <span class="badge ${target.deck === "spell" ? "spell" : ""}">${escapeHtml(deckLabel(target.deck))}</span>
+          <span>Gõ chính tả</span>
+        </div>
+        <div class="quiz-q">${escapeHtml(target.vi)}</div>
+        <div style="text-align:center; font-size:0.8rem; color:var(--muted);">Gợi ý chữ cái: <code>${escapeHtml(hint)}</code></div>
+        <div class="audio-row">
+          <button class="audio-btn" type="button" id="btnTypeSpeak">🔊 Nghe phát âm</button>
+          <button class="audio-btn" type="button" id="btnTypeSlow">🐢 Nghe chậm</button>
+        </div>
+        ${target.trap ? `<div class="fc-trap" style="text-align:center;">⚠️ ${escapeHtml(target.trap)}</div>` : ""}
+        <input class="type-input" id="typeBox" placeholder="Gõ cụm tiếng Anh tại đây..." value="${escapeHtml(input)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ${checked ? "disabled" : ""} />
+        ${!checked
+          ? `<div style="display:flex; gap:8px; margin-top:10px;">
+               <button class="primary-btn" style="margin-top:0;" id="btnCheckType">Kiểm tra</button>
+               <button class="secondary-btn" id="btnSkipType">Đổi từ</button>
+             </div>`
+          : `<div class="type-result ${ok ? "ok" : "bad"}">
+               <strong>${ok ? "Chuẩn chính tả!" : "Còn lỗi nhỏ:"}</strong> ${escapeHtml(target.en)}<br/>
+               ${!ok ? `<div style="margin-top:6px;">So sánh: ${buildDiff(input.trim(), target.en)}</div>` : ""}
+               <div style="margin-top:6px; font-size:0.8rem; opacity:0.9;">${escapeHtml(target.ex)}</div>
+             </div>
+             <button class="primary-btn" id="btnNextType">Từ tiếp theo (Enter)</button>`
+        }
+      `;
+
+      const bTS = document.getElementById("btnTypeSpeak");
+      if (bTS) bTS.onclick = () => speakText(target.en, 1.0);
+      const bTSl = document.getElementById("btnTypeSlow");
+      if (bTSl) bTSl.onclick = () => speakText(target.en, 0.78);
+
+      const box = document.getElementById("typeBox");
+      if (box && !checked) {
+        box.focus();
+        box.oninput = () => { typeState.input = box.value; };
+        box.onkeydown = (e) => {
+          if (e.key === "Enter") { e.preventDefault(); checkType(); }
+        };
+      }
+
+      function checkType() {
+        const val = (typeState.input || "").trim().replace(/\s+/g, " ");
+        if (!val) return;
+        const okMatch = val.toLowerCase() === target.en.toLowerCase();
+        typeState.checked = true;
+        typeState.ok = okMatch;
+        applySm2(target.id, okMatch ? 2 : 0);
+        renderPills();
+        renderStage();
+      }
+
+      const cBtn = document.getElementById("btnCheckType");
+      if (cBtn) cBtn.onclick = checkType;
+      const sBtn = document.getElementById("btnSkipType");
+      if (sBtn) sBtn.onclick = () => { typeState = makeType(cards); renderStage(); };
+      const nBtn = document.getElementById("btnNextType");
+      if (nBtn) nBtn.onclick = () => { typeState = makeType(cards); renderStage(); };
+    }
+
+    // ---------- MATCH MODE ----------
+    function makeMatch(cards) {
+      const pool = cards.length >= 4 ? cards : allCards();
+      const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(5, pool.length));
+      const left = picked.map(c => ({ id: c.id, text: c.en, side: "L" })).sort(() => Math.random() - 0.5);
+      const right = picked.map(c => ({ id: c.id, text: c.vi, side: "R" })).sort(() => Math.random() - 0.5);
+      return { left, right, selL: null, selR: null, matched: new Set(), errPair: null, start: Date.now(), mistakes: 0 };
+    }
+
+    function renderMatch(stage, cards) {
+      if (!matchState) matchState = makeMatch(cards);
+      const ms = matchState;
+      const allDone = ms.matched.size === ms.left.length;
+
+      if (allDone) {
+        const sec = Math.max(1, Math.round((Date.now() - ms.start) / 1000));
+        stage.innerHTML = `<div class="empty-state">
+          <h3>Hoàn thành vòng ghép cặp!</h3>
+          <p>Thời gian: <strong>${sec} giây</strong> · Nhầm: <strong>${ms.mistakes} lần</strong>.</p>
+          <button class="primary-btn" style="width:auto; padding:10px 20px;" id="btnNewMatch">Chơi vòng mới</button>
+        </div>`;
+        document.getElementById("btnNewMatch").onclick = () => { matchState = makeMatch(cards); renderStage(); };
+        return;
+      }
+
+      let rows = "";
+      for (let i = 0; i < ms.left.length; i++) {
+        const L = ms.left[i];
+        const R = ms.right[i];
+        const lCls = "match-item" + (ms.matched.has(L.id) ? " done" : ms.selL === L.id ? " sel" : "") + (ms.errPair && ms.errPair[0] === L.id ? " err" : "");
+        const rCls = "match-item" + (ms.matched.has(R.id) ? " done" : ms.selR === R.id ? " sel" : "") + (ms.errPair && ms.errPair[1] === R.id ? " err" : "");
+        rows += `<button class="${lCls}" data-side="L" data-id="${L.id}">${escapeHtml(L.text)}</button>`;
+        rows += `<button class="${rCls}" data-side="R" data-id="${R.id}">${escapeHtml(R.text)}</button>`;
+      }
+
+      stage.innerHTML = `
+        <div class="fc-meta">
+          <span class="badge">Ghép cặp nhanh</span>
+          <span>${ms.matched.size}/${ms.left.length} cặp</span>
+        </div>
+        <div class="match-grid">${rows}</div>
+      `;
+
+      stage.querySelectorAll(".match-item").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.id;
+          const side = btn.dataset.side;
+          if (side === "L") ms.selL = id;
+          else ms.selR = id;
+          if (ms.selL && ms.selR) {
+            if (ms.selL === ms.selR) {
+              ms.matched.add(ms.selL);
+              applySm2(ms.selL, 2);
+              ms.selL = null;
+              ms.selR = null;
+              renderPills();
+              renderStage();
+            } else {
+              ms.mistakes += 1;
+              ms.errPair = [ms.selL, ms.selR];
+              renderStage();
+              setTimeout(() => {
+                if (matchState === ms) {
+                  ms.errPair = null;
+                  ms.selL = null;
+                  ms.selR = null;
+                  renderStage();
+                }
+              }, 350);
+            }
+          } else {
+            renderStage();
+          }
+        };
+      });
+    }
+
+    function renderStage() {
+      const stage = document.getElementById("stage");
+      const cards = filteredCards();
+      if (activeMode === "flashcard") renderFlashcard(stage, cards);
+      else if (activeMode === "quiz") renderQuiz(stage, cards);
+      else if (activeMode === "typing") renderTyping(stage, cards);
+      else if (activeMode === "match") renderMatch(stage, cards);
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach(t => {
+      t.onclick = () => {
+        document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+        t.classList.add("active");
+        activeMode = t.dataset.mode;
+        fcFlipped = false;
+        renderStage();
+      };
+    });
+
+    // Global keyboard shortcuts across study modes
+    document.addEventListener("keydown", (e) => {
+      const anyModalOpen = document.querySelector(".modal-backdrop.open");
+      if (anyModalOpen) {
+        if (e.key === "Escape") anyModalOpen.classList.remove("open");
+        return;
+      }
+      const inField = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT";
+
+      if (activeMode === "typing") {
+        if (e.key === "Enter" && typeState && typeState.checked) {
+          e.preventDefault();
+          const nBtn = document.getElementById("btnNextType");
+          if (nBtn) nBtn.click();
+        } else if (e.key === "Escape" && !inField) {
+          const sBtn = document.getElementById("btnSkipType");
+          if (sBtn) sBtn.click();
+        }
+        return;
+      }
+
+      if (inField) return;
+
+      if (activeMode === "flashcard") {
+        if (e.code === "Space" || e.key === "Enter") {
+          e.preventDefault();
+          fcFlipped = !fcFlipped;
+          renderStage();
+        } else if (fcFlipped && ["1", "2", "3", "4"].includes(e.key)) {
+          e.preventDefault();
+          const idx = Number(e.key) - 1;
+          const btn = document.querySelector(`.rate-btn[data-q="${idx}"]`);
+          if (btn) btn.click();
+        } else if (e.key.toLowerCase() === "a") {
+          const b = document.getElementById("btnSpeakWord"); if (b) { e.preventDefault(); b.click(); }
+        } else if (e.key.toLowerCase() === "s") {
+          const b = document.getElementById("btnSpeakSlow"); if (b) { e.preventDefault(); b.click(); }
+        } else if (e.key.toLowerCase() === "e") {
+          const b = document.getElementById("btnSpeakEx"); if (b) { e.preventDefault(); b.click(); }
+        }
+      } else if (activeMode === "quiz") {
+        if (["1", "2", "3", "4"].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          const opt = document.querySelector(`.opt-btn[data-idx="${idx}"]`);
+          if (opt && !opt.disabled) {
+            e.preventDefault();
+            opt.click();
+          }
+        } else if (e.key === "Enter" || e.code === "Space") {
+          const nBtn = document.getElementById("btnNextQuiz");
+          if (nBtn) {
+            e.preventDefault();
+            nBtn.click();
+          }
+        } else if (e.key.toLowerCase() === "d") {
+          const dBtn = document.getElementById("btnToggleDir");
+          if (dBtn) {
+            e.preventDefault();
+            dBtn.click();
+          }
+        } else if (e.key.toLowerCase() === "a") {
+          const b = document.getElementById("btnQuizSpeak"); if (b) { e.preventDefault(); b.click(); }
+        } else if (e.key.toLowerCase() === "s") {
+          const b = document.getElementById("btnQuizSlow"); if (b) { e.preventDefault(); b.click(); }
+        }
+      } else if (activeMode === "match") {
+        if (e.key === "Enter" || e.code === "Space" || e.key.toLowerCase() === "r") {
+          const mBtn = document.getElementById("btnNewMatch");
+          if (mBtn) {
+            e.preventDefault();
+            mBtn.click();
+          }
+        }
+      }
+    });
+
+    // Add word modal
+    const addModal = document.getElementById("addModal");
+    document.getElementById("btnAdd").onclick = () => addModal.classList.add("open");
+    document.getElementById("btnCloseAdd").onclick = () => addModal.classList.remove("open");
+    document.getElementById("btnSaveWord").onclick = () => {
+      const en = document.getElementById("inWord").value.trim();
+      const vi = document.getElementById("inMeaning").value.trim();
+      const ex = document.getElementById("inExample").value.trim() || `Example with "${en}".`;
+      const deck = normalizeDeckId(document.getElementById("inDeck").value);
+      if (!en || !vi) { toast("Nhập đủ từ tiếng Anh và nghĩa tiếng Việt"); return; }
+      state.customCards.unshift({ id: "c_" + Date.now(), deck, en, vi, ex });
+      saveState();
+      document.getElementById("inWord").value = "";
+      document.getElementById("inMeaning").value = "";
+      document.getElementById("inExample").value = "";
+      addModal.classList.remove("open");
+      renderPills();
+      updateStats();
+      renderStage();
+      toast("Đã thêm từ mới!");
+    };
+
+    // Backup modal
+    const backupModal = document.getElementById("backupModal");
+    document.getElementById("btnBackup").onclick = () => { resetArmed = false; document.getElementById("btnReset").textContent = "Đặt lại toàn bộ tiến độ"; backupModal.classList.add("open"); };
+    document.getElementById("btnCloseBackup").onclick = () => backupModal.classList.remove("open");
+
+    document.getElementById("btnExport").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `anki-audit-progress-${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Đã xuất file sao lưu");
+    };
+
+    document.getElementById("fileImport").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (imported && typeof imported === "object") {
+            state = {
+              progress: imported.progress || {},
+              customCards: imported.customCards || [],
+              reviewsToday: imported.reviewsToday || 0,
+              lastDate: imported.lastDate || todayStr()
+            };
+            saveState();
+            renderPills();
+            updateStats();
+            renderStage();
+            toast("Đã khôi phục tiến độ!");
+          }
+        } catch (err) {
+          toast("File JSON không hợp lệ");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById("btnCopySummary").onclick = async () => {
+      const cards = allCards();
+      const mastered = cards.filter(c => getProg(c.id).interval >= 3).length;
+      const due = cards.filter(isDue).length;
+      const text = `Tiến độ Anki Audit (${todayStr()}): Đã thuộc ${mastered}/${cards.length} từ · Cần ôn ${due} từ · Đã ôn hôm nay ${state.reviewsToday} lượt.`;
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("Đã sao chép tóm tắt tiến độ");
+      } catch (e) {
+        toast(text);
+      }
+    };
+
+    document.getElementById("btnReset").onclick = () => {
+      const btn = document.getElementById("btnReset");
+      if (!resetArmed) {
+        resetArmed = true;
+        btn.textContent = "Bấm lần nữa để xác nhận xóa tiến độ";
+        return;
+      }
+      state = { progress: {}, customCards: [], reviewsToday: 0, lastDate: todayStr() };
+      saveState();
+      resetArmed = false;
+      btn.textContent = "Đặt lại toàn bộ tiến độ";
+      backupModal.classList.remove("open");
+      fcIndex = 0;
+      fcFlipped = false;
+      renderPills();
+      updateStats();
+      renderStage();
+      toast("Đã đặt lại toàn bộ tiến độ");
+    };
+
+    // Browse modal
+    const browseModal = document.getElementById("browseModal");
+    document.getElementById("btnBrowse").onclick = () => {
+      const list = document.getElementById("browseList");
+      const cards = filteredCards();
+      list.innerHTML = cards.map(c => {
+        const p = getProg(c.id);
+        const status = p.interval >= 3 ? `Đã thuộc (${p.interval}d)` : p.interval > 0 ? `Đang học (${p.interval}d)` : "Mới";
+        return `<div class="list-row">
+          <div>
+            <strong>${escapeHtml(c.en)}</strong><br/>
+            <span style="color:var(--muted);">${escapeHtml(c.vi)}</span>
+          </div>
+          <span style="font-size:0.72rem; color:var(--muted); white-space:nowrap;">${status}</span>
+        </div>`;
+      }).join("");
+      browseModal.classList.add("open");
+    };
+    document.getElementById("btnCloseBrowse").onclick = () => browseModal.classList.remove("open");
+
+    // Close modals on backdrop tap
+    const bulkModal = document.getElementById("bulkModal");
+    document.getElementById("btnOpenBulk").onclick = () => {
+      backupModal.classList.remove("open");
+      bulkModal.classList.add("open");
+    };
+    document.getElementById("btnCloseBulk").onclick = () => bulkModal.classList.remove("open");
+    document.getElementById("btnSaveBulk").onclick = () => {
+      const deck = normalizeDeckId(document.getElementById("bulkDeck").value);
+      const lines = document.getElementById("bulkText").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (!lines.length) { toast("Hãy dán ít nhất 1 dòng từ vựng"); return; }
+      const existing = new Set(allCards().map(c => c.en.toLowerCase().trim()));
+      let added = 0;
+      lines.forEach((line, i) => {
+        const parts = line.split("|").map(x => x.trim());
+        if (parts.length < 2 || !parts[0] || !parts[1]) return;
+        const key = parts[0].toLowerCase();
+        if (existing.has(key)) return;
+        existing.add(key);
+        state.customCards.push({
+          id: "c_" + Date.now() + "_" + i,
+          deck,
+          en: parts[0],
+          vi: parts[1],
+          ex: parts[2] || `Example with "${parts[0]}".`,
+          trap: parts[3] || ""
+        });
+        added += 1;
+      });
+      if (!added) { toast("Không có từ mới hợp lệ (hoặc đã trùng)"); return; }
+      saveState();
+      document.getElementById("bulkText").value = "";
+      bulkModal.classList.remove("open");
+      activeDeck = deck;
+      fcIndex = 0;
+      fcFlipped = false;
+      renderPills();
+      updateStats();
+      renderStage();
+      toast(`Đã thêm ${added} từ vào ${deckLabel(deck)}!`);
+    };
+
+    [addModal, backupModal, browseModal, bulkModal].forEach(m => {
+      m.onclick = (e) => { if (e.target === m) m.classList.remove("open"); };
+    });
+
+    // Init
+    updateStats();
+    renderPills();
+    renderStage();
+  </script>
+</body>
+</html>
